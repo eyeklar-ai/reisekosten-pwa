@@ -1,0 +1,22 @@
+name: Vendor Lexend
+on:
+  push:
+    paths:
+      - '.github/workflows/vendor-lexend.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p docs/fonts
+          curl --fail --location 'https://raw.githubusercontent.com/google/fonts/main/ofl/lexend/Lexend%5Bwght%5D.ttf' -o docs/fonts/Lexend.ttf
+          curl --fail --location 'https://raw.githubusercontent.com/google/fonts/main/ofl/lexend/OFL.txt' -o docs/fonts/OFL.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/fonts
+          git diff --cached --quiet || git commit -m 'Vendor Lexend font and license'
+          git push
