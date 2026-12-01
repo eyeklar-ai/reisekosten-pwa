@@ -673,3 +673,11 @@ themeChoice.addEventListener('change', () => {
   try { localStorage.setItem('reisekosten-theme', themeChoice.value); } catch {}
 });
 systemTheme.addEventListener('change', () => applyTheme(themeChoice.value));
+
+// Hide installation entry when running as an installed app.
+const installMenu = document.querySelector(".menu-install");
+const installedMode = matchMedia("(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)");
+function syncInstallMenu() { if (installMenu) installMenu.hidden = installedMode.matches || navigator.standalone === true; }
+syncInstallMenu();
+installedMode.addEventListener("change", syncInstallMenu);
+addEventListener("appinstalled", () => { if (installMenu) installMenu.hidden = true; });
