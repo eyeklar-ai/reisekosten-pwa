@@ -1,4 +1,4 @@
-import { calculateRide, readCents, validateTrip, viennaNow } from './model.js';
+import { calculateRide, validateTrip } from './model.js';
 
 export const dateAT = value => value ? value.split('-').reverse().join('.') : '';
 const euros = cents => cents == null ? '' : (cents / 100).toFixed(2).replace('.', ',');
@@ -13,7 +13,7 @@ export function pdfPayload(trip) {
     'wohin': trip.destination.trim(),
     'Datum vom': dateAT(trip.startDate),
     'Datum bis': dateAT(trip.endDate),
-    'Datum Unterschrift': dateAT(trip.signDate || viennaNow().date),
+    'Datum Unterschrift': dateAT(trip.signDate),
     'Uhrzeit1': trip.startTime,
     'Uhrzeit2': trip.endTime
   };
@@ -32,8 +32,8 @@ export function pdfPayload(trip) {
   });
   trip.expenses.forEach((row, i) => {
     fields['Art der Ausgabe' + (i + 1)] = row.description.trim();
-    fields['Ausgaben' + (i + 1)] = euros(readCents(row.outOfPocket));
-    fields['ERKreditk' + (i + 1)] = euros(readCents(row.companyPaid));
+    fields['Ausgaben' + (i + 1)] = row.outOfPocket.trim();
+    fields['ERKreditk' + (i + 1)] = row.companyPaid.trim();
   });
   trip.meals.forEach((row, i) => {
     fields['TagRow' + (i + 1)] = dateAT(row.day);

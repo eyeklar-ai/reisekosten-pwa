@@ -95,7 +95,9 @@ export function validateTrip(trip) {
       trip.endDate + trip.endTime <= trip.startDate + trip.startTime) {
     add('endTime', 'Das Reiseende muss nach dem Reisebeginn liegen.');
   }
-  if (trip.signDate && !validDate(trip.signDate)) add('signDate', 'Unterschriftsdatum ist ungültig.');
+  if (!validDate(trip.signDate)) {
+    add('signDate', trip.signDate ? 'Datum der Einreichung ist ungültig.' : 'Datum der Einreichung fehlt.');
+  }
 
   trip.rides.forEach((ride, index) => {
     const field = 'rides.' + index + '.';

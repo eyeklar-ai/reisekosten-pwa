@@ -469,6 +469,11 @@ byId('template-form').onsubmit = async event => {
   if (resume) await resume();
 };
 
+byId('sign-today').onclick = () => {
+  trip.signDate = byId('edit-signDate').value = viennaNow().date;
+  changed();
+};
+
 byId('download-pdf').onclick = event => {
   const issues = validateTrip(trip);
   if (issues.length) return showIssues(issues);

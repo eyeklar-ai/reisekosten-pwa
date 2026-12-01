@@ -121,7 +121,10 @@
             <div><span>Kilometergeld</span><strong id="total-mileage"></strong></div>
             <div><span>Selbst bezahlte Ausgaben</span><strong id="total-expenses"></strong></div>
           </div>
-          <label class="signature">Unterschriftsdatum (optional)<input type="date" data-field="signDate"></label>
+          <div class="signature">
+            <label>Datum der Einreichung<input type="date" data-field="signDate"></label>
+            <button type="button" class="quiet" id="sign-today">Heutiges Datum eintragen</button>
+          </div>
           <p class="hint">Die Reiseabrechnung wird im hinterlegten Originalformular erstellt.</p>
           <div id="issues" hidden></div>
           <div class="actions">
