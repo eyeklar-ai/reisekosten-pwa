@@ -313,12 +313,19 @@ byId('filter').onchange = async () => {
   }
 };
 
+function renderEmployeeName(profile) {
+  const { firstName, lastName } = profileForTrip(profile);
+  const name = [firstName.trim(), lastName.trim()].filter(Boolean).join(' ');
+  byId('brand-subtitle').textContent = name || 'Reisekosten';
+}
+
 byId('profile-form').onsubmit = event => {
   event.preventDefault();
   const values = Object.fromEntries([...event.currentTarget.querySelectorAll('[data-field]')]
     .map(input => [input.dataset.field, input.value.trim()]));
   return busy(event.submitter, async () => {
     await saveProfile(values);
+    renderEmployeeName(values);
     showNotice('Stammdaten gespeichert.');
     window.scrollTo(0, 0);
   });
@@ -514,7 +521,7 @@ document.querySelector('.skip').onclick = event => {
 addEventListener('hashchange', route);
 
 try {
-  await getProfile();
+  renderEmployeeName(await getProfile());
   storageReady = true;
   await route();
 } catch {
