@@ -582,35 +582,36 @@ function showMenu() {
 openMenu.onclick = showMenu;
 
 let menuSwipe;
-document.addEventListener('touchstart', event => {
+document.addEventListener('pointerdown', event => {
   menuSwipe = undefined;
-  if (appMenu.open || !matchMedia('(max-width: 710px)').matches || event.touches.length !== 1 ||
+  if (appMenu.open || event.pointerType !== 'touch' || !event.isPrimary ||
+      !matchMedia('(max-width: 710px)').matches ||
       event.target.closest('input, select, textarea, button, a, summary, [contenteditable]')) return;
-  const touch = event.touches[0];
-  if (touch.clientX >= 24 && touch.clientX <= 80) {
-    menuSwipe = { id: touch.identifier, x: touch.clientX, y: touch.clientY };
+
+  // Leave the outer screen edge to Android's system navigation.
+  if (event.clientX >= 28 && event.clientX <= 108) {
+    menuSwipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
   }
 }, { passive: true });
 
-document.addEventListener('touchmove', event => {
-  if (!menuSwipe) return;
-  const touch = event.touches[0];
-  if (event.touches.length !== 1 || touch.identifier !== menuSwipe.id ||
-      Math.abs(touch.clientY - menuSwipe.y) > 32) menuSwipe = undefined;
+document.addEventListener('pointermove', event => {
+  if (!menuSwipe || event.pointerId !== menuSwipe.id) return;
+  const x = event.clientX - menuSwipe.x;
+  const y = Math.abs(event.clientY - menuSwipe.y);
+  if (x >= 48 && x >= 2 * y) {
+    menuSwipe = undefined;
+    showMenu();
+  } else if (x < -12 || y > 24) {
+    menuSwipe = undefined;
+  }
 }, { passive: true });
 
-document.addEventListener('touchend', event => {
-  const start = menuSwipe;
-  menuSwipe = undefined;
-  if (!start) return;
-  const touch = [...event.changedTouches].find(item => item.identifier === start.id);
-  if (!touch) return;
-  const x = touch.clientX - start.x;
-  const y = Math.abs(touch.clientY - start.y);
-  if (x >= 64 && y <= 32 && x > 2 * y) showMenu();
-}, { passive: true });
+function endMenuSwipe(event) {
+  if (event.pointerId === menuSwipe?.id) menuSwipe = undefined;
+}
 
-document.addEventListener('touchcancel', () => { menuSwipe = undefined; }, { passive: true });
+document.addEventListener('pointerup', endMenuSwipe, { passive: true });
+document.addEventListener('pointercancel', endMenuSwipe, { passive: true });
 
 byId('close-menu').onclick = () => appMenu.close();
 appMenu.addEventListener('close', () => openMenu.setAttribute('aria-expanded', 'false'));
