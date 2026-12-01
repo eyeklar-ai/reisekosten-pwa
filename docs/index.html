@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#122a23">
+  <meta name="theme-color" content="#302070">
   <meta name="description" content="Dienstreisen und Ausgaben erfassen und lokal speichern.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('reisekosten-theme') || 'system'; } catch {} </script>
   <link rel="stylesheet" href="./style.css">
   <title>Dienstreise – Reisekosten</title>
   <script type="module" src="./app.js"></script>
@@ -39,6 +40,10 @@
       <a href="#profil" data-view="profil">Stammdaten</a>
       <a href="#installation" data-view="installation">App installieren</a>
     </nav>
+    <div class="theme-settings">
+      <label for="theme-choice">Erscheinungsbild</label>
+      <select id="theme-choice"><option value="system">Systemeinstellung</option><option value="light">Hell</option><option value="dark">Dunkel</option></select>
+    </div>
   </dialog>
   <main id="main" tabindex="-1">
     <noscript>Bitte aktiviere JavaScript, um deine Reisen zu erfassen.</noscript>
