@@ -237,3 +237,10 @@ body:has(#home:not([hidden])) .masthead { background:#21143e; }
 #home .hero h1 { color:white; font-size:clamp(2rem,7vw,3rem); }
 #home .hero h1 span { margin:5px 0 0; color:white; font-size:.55em; }
 @media(max-width:710px) { #home .hero { min-height:185px; } }
+
+/* Overlay company branding and menu on the photograph */
+body:has(#home:not([hidden])) .masthead { position:absolute; top:0; left:0; right:0; z-index:5; background:transparent; box-shadow:none; }
+body:has(#home:not([hidden])) .masthead-inner { justify-content:start; }
+body:has(#home:not([hidden])) main { padding-top:0; }
+#home .hero { min-height:250px; padding-top:82px; }
+@media(max-width:710px) { #home .hero { min-height:235px; } }
