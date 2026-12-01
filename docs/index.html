@@ -125,7 +125,7 @@
             <label>Datum der Einreichung<input type="date" data-field="signDate"></label>
             <button type="button" class="quiet" id="sign-today">Heutiges Datum eintragen</button>
           </div>
-          <p class="hint">Die Reiseabrechnung wird im hinterlegten Originalformular erstellt.</p>
+          <p class="hint">Die Reiseabrechnung wird im mitgelieferten Originalformular erstellt.</p>
           <div id="issues" hidden></div>
           <div class="actions">
             <button type="submit" class="secondary">Reise prüfen</button>
@@ -138,17 +138,12 @@
     </section>
 
     <section id="profile" hidden>
-      <div class="section-header"><div><h1>Stammdaten</h1><p>Diese Angaben werden für neue Reisen übernommen.</p></div></div>
+      <div class="section-header"><div><h1>Stammdaten</h1><p>Erfasse Name, Kostenstelle und Kostenträger einmal. Neue Reisen übernehmen diese Angaben automatisch.</p></div></div>
       <form id="profile-form" class="card">
         <div class="grid" id="default-profile"></div>
         <p class="hint">Deine Angaben werden in diesem Browser gespeichert.</p>
         <button type="submit" class="primary">Stammdaten speichern</button>
       </form>
-      <div class="card">
-        <h2>PDF-Formular</h2>
-        <p id="template-state" class="hint">PDF-Vorlage wird geprüft.</p>
-        <button type="button" class="secondary" id="configure-template">PDF-Vorlage auswählen</button>
-      </div>
     </section>
 
     <section id="install" hidden>
@@ -166,18 +161,6 @@
 
     <footer>Reisedaten bleiben auf diesem Gerät.</footer>
   </main>
-  <dialog id="template-dialog" aria-labelledby="template-heading">
-    <form id="template-form">
-      <h2 id="template-heading">Originalformular hinterlegen</h2>
-      <p class="hint">Wähle einmal „0_VORLAGE REISERECHNUNG.pdf“. Die Vorlage wird auf diesem Gerät gespeichert.</p>
-      <label>PDF-Vorlage<input id="template-file" type="file" accept=".pdf,application/pdf" required></label>
-      <p id="template-message" role="status" hidden></p>
-      <div class="actions">
-        <button type="submit" class="primary" id="template-save">Vorlage speichern</button>
-        <button type="button" class="secondary" id="template-cancel">Abbrechen</button>
-      </div>
-    </form>
-  </dialog>
   <template id="empty-icon">
     <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
       <rect x="7" y="13" width="34" height="26" rx="4"/><path d="M17 13V9h14v4M8 23h32M21 21h6v5h-6z"/>

@@ -32,8 +32,6 @@ async function transaction(storeName, mode, action) {
 export const getTrips = () => transaction('trips', 'readonly', store => store.getAll());
 export const getProfile = () => transaction('profile', 'readonly', store => store.get('main'));
 export const saveProfile = profile => transaction('profile', 'readwrite', store => store.put(profile, 'main'));
-export const getTravelTemplate = () => transaction('profile', 'readonly', store => store.get('travel-template-v1'));
-export const saveTravelTemplate = bytes => transaction('profile', 'readwrite', store => store.put(bytes, 'travel-template-v1'));
 
 async function writeTrip(trip, remove = false) {
   return transaction('trips', 'readwrite', store => {

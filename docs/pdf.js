@@ -1,45 +1,13 @@
-import { PDFDocument, PDFName, PDFRawStream, StandardFonts, decodePDFRawStream, rgb } from './vendor/pdf-lib.js';
+import { PDFDocument, StandardFonts, rgb } from './vendor/pdf-lib.js';
 import { formFields } from './form-fields.js';
 import { makePdf } from './integrations.js';
 
-const originalHash = '67ea81156eb895b8ffb828e2942550af1879369505e788ac8aef80c0a04a643c';
-const originalStreamLength = 45975;
-// The two text objects belonging to the original's preprinted employee and cost carrier.
-const fixedTextRanges = [[45074, 45296], [45741, 45974]];
 const color = rgb(.231, .168, .411);
 const centeredFields = /^(Art der Ausgabe|Ausgaben|ERKreditk|FahrtTyp|Name(?:[1-3])?$|Mitfahrer|GefahreneKM|StartKM|EndKM|Satz|Ansatz|Kilometergeld|TagRow|Mittagessen bezahlt durchRow|Abendessen bezahlt durchRow)/;
 const amounts = /^(Ansatz|Kilometergeld)/;
 const integer = /^(StartKM|EndKM)/;
 const decimals = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const thousands = new Intl.NumberFormat('de-DE', { useGrouping: 'always' });
-export const maxTemplateSize = 3_000_000;
-
-export async function prepareTravelTemplate(bytes) {
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  const hash = [...digest].map(value => value.toString(16).padStart(2, '0')).join('');
-  if (hash !== originalHash) {
-    throw new Error('Verwende die Originaldatei „0_VORLAGE REISERECHNUNG.pdf“. Diese Datei hat einen anderen Stand.');
-  }
-
-  const original = await PDFDocument.load(bytes);
-  const page = original.getPage(0);
-  const contents = PDFName.of('Contents');
-  const raw = page.node.lookup(contents);
-  if (!(raw instanceof PDFRawStream)) throw new Error('Die Formularstruktur ist unerwartet.');
-  const content = decodePDFRawStream(raw).decode().slice();
-  if (content.length !== originalStreamLength) throw new Error('Die Formularstruktur ist unerwartet.');
-  for (const [start, end] of fixedTextRanges) content.fill(0x20, start, end);
-  page.node.set(contents, original.context.register(original.context.flateStream(content)));
-  page.node.delete(PDFName.of('Annots'));
-
-  // Copy only the page background into a new document. Form actions and source
-  // document metadata stay out of both the local blank and the exported PDF.
-  const blank = await PDFDocument.create();
-  const background = await blank.embedPage(page);
-  blank.addPage([page.getWidth(), page.getHeight()]).drawPage(background);
-  return blank.save();
-}
-
 function normalizedValue(name, raw) {
   if (!raw) return '';
   if (amounts.test(name)) return decimals.format(Number(raw.replace(',', '.')));
@@ -112,9 +80,11 @@ export function travelPdfFilename(trip) {
   return 'Reiseabrechnung-' + trip.startDate + '.pdf';
 }
 
-export function createTravelPdf(trip, template) {
+export function createTravelPdf(trip) {
   return makePdf(trip, async ({ fields, costCarrier }) => {
-    const pdf = await PDFDocument.load(template);
+    const response = await fetch(new URL('./forms/reiseabrechnung.pdf', import.meta.url));
+    if (!response.ok) throw new Error('Das Originalformular konnte nicht geladen werden.');
+    const pdf = await PDFDocument.load(await response.arrayBuffer());
     pdf.setTitle('Reiseabrechnung');
     pdf.setCreator('Dienstreise');
     const page = pdf.getPage(0);
