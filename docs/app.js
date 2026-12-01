@@ -651,3 +651,21 @@ try {
 } catch {
   showNotice('Lokaler Speicher ist in diesem Browser nicht verfügbar. Öffne die App in einem Browser mit aktiviertem Website-Speicher.', true);
 }
+
+const themeChoice = byId('theme-choice');
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(mode) {
+  document.documentElement.dataset.theme = mode;
+  themeChoice.value = mode;
+  const dark = mode === 'dark' || (mode === 'system' && systemTheme.matches);
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#12111B' : '#302070';
+}
+let initialTheme = 'system';
+try { initialTheme = localStorage.getItem('reisekosten-theme') || 'system'; } catch {}
+if (!['system','light','dark'].includes(initialTheme)) initialTheme = 'system';
+applyTheme(initialTheme);
+themeChoice.addEventListener('change', () => {
+  applyTheme(themeChoice.value);
+  try { localStorage.setItem('reisekosten-theme', themeChoice.value); } catch {}
+});
+systemTheme.addEventListener('change', () => applyTheme(themeChoice.value));
