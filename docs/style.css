@@ -186,3 +186,13 @@ input::placeholder { color:var(--muted) }
 #issues,#notice[data-error="true"] { background:var(--error-bg); color:var(--error-ink) }
 .skip { background:var(--paper) }
 @media(max-width:710px) { .hero { gap:16px; } .trip-row { grid-template-columns:minmax(0,1fr); gap:8px; } .trip-tools { justify-content:flex-start; border-top:1px solid var(--line); padding-top:6px; } .trip-tools .trash-button { margin-left:auto; } }
+
+.trip-inline { display:flex; align-items:center; gap:8px; min-width:0; }
+.trip-inline p { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+.trip-inline small { white-space:nowrap; flex:none; font-size:.75rem; }
+.trip-row { grid-template-columns:minmax(0,1fr) auto; gap:3px; padding:5px 6px; }
+.trip-link { grid-template-columns:minmax(0,1fr) auto; gap:4px; }
+.trip-link .open-trip { display:none; }
+.trip-tools { flex-wrap:nowrap; border:0; padding:0; gap:0; }
+.trip-tools .trash-button { margin-left:0; }
+@media(max-width:710px) { .trip-inline { gap:5px; } .trip-inline p { font-size:.85rem; } .trip-inline small { font-size:.7rem; } }
