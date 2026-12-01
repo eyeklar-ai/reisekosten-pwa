@@ -226,3 +226,14 @@ body:has(#home:not([hidden])) .primary-nav { display:none; }
 #home #new-trip span { margin-right:6px; font-size:1.2em; }
 #home .section-header { margin-top:24px; }
 @media(max-width:710px) { #home .hero { min-height:150px; padding:20px; } }
+
+/* Photographic home header */
+.brand .company-logo { display:none; }
+body:has(#home:not([hidden])) .brand > img:first-child,body:has(#home:not([hidden])) .brand > span { display:none; }
+body:has(#home:not([hidden])) .brand .company-logo { display:block; width:150px; height:48px; object-fit:contain; object-position:left center; border:0; border-radius:0; background:transparent; }
+body:has(#home:not([hidden])) .masthead { background:#21143e; }
+#home .hero { min-height:200px; border-radius:0 0 20px 20px; }
+#home .hero::before { background-image:linear-gradient(90deg,#21143e55,transparent 75%),url("./file_00000000658482109247da47c964348c.png"); background-position:center; background-size:cover; }
+#home .hero h1 { color:white; font-size:clamp(2rem,7vw,3rem); }
+#home .hero h1 span { margin:5px 0 0; color:white; font-size:.55em; }
+@media(max-width:710px) { #home .hero { min-height:185px; } }
