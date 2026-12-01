@@ -76,8 +76,14 @@ async function drawField(pdf, page, font, name, rect, maximumSize, value) {
   }
 }
 
-export function travelPdfFilename(trip) {
-  return 'Reiseabrechnung-' + trip.startDate + '.pdf';
+export function travelPdfFilename(trip, now = new Date()) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('de-AT', {
+    timeZone: 'Europe/Vienna', day: '2-digit', month: '2-digit', year: '2-digit'
+  }).formatToParts(now).map(({ type, value }) => [type, value]));
+  const purpose = String(trip.purpose || '').normalize('NFC')
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim().replace(/[. ]+$/, '')
+    .slice(0, 100) || 'Dienstreise';
+  return 'Reiserechnung_' + purpose + '_' + parts.day + parts.month + parts.year + '.pdf';
 }
 
 export function createTravelPdf(trip) {
