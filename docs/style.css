@@ -251,3 +251,6 @@ body:has(#home:not([hidden])) .brand .company-logo { clip-path:inset(0 70% 0 0);
 body:has(#home:not([hidden])) .brand::after { content:''; position:absolute; left:0; top:0; width:150px; height:48px; background:url("./Education_Group_Bildungsagentur_Logo_RGB-e1748437048500.png") left center / contain no-repeat; filter:brightness(0) invert(1); clip-path:inset(0 0 0 30%); pointer-events:none; }
 
 #home .hero h1 { font-size:clamp(1.65rem,6vw,2.4rem); }
+
+@font-face { font-family:Lexend; src:url("./fonts/Lexend.ttf") format("truetype"); font-style:normal; font-weight:100 900; font-display:swap; }
+:root { font-family:Lexend,system-ui,sans-serif; }
