@@ -44,6 +44,7 @@ let savedRevision = 0;
 let savedSnapshot = '';
 let saveQueue = Promise.resolve();
 let routeRequest = 0;
+let tripToCheck;
 let installPrompt;
 let offlineReady = false;
 let transactionBusy = false;
@@ -160,11 +161,23 @@ function renderList(trips) {
     const status = tripStatus(item);
     const title = item.purpose.trim() || item.destination.trim() || 'Reise ohne Titel';
     const date = item.startDate ? item.startDate.split('-').reverse().join('.') : '';
-    return el('a', { className: 'trip-row', href: '#reise/' + item.id },
+    const href = '#reise/' + item.id;
+    const open = el('a', { className: 'trip-link', href },
       el('div', {}, el('p', { textContent: title }),
         el('small', { textContent: [date, item.destination !== title ? item.destination.trim() : ''].filter(Boolean).join(' · ') })),
       setBadge(el('span', { className: 'badge' }), status),
       el('span', { className: 'open-trip', textContent: 'Öffnen' }));
+    const pdf = el('button', { type: 'button', className: 'secondary trip-pdf', textContent: 'PDF erstellen' });
+    pdf.setAttribute('aria-label', 'PDF erstellen für ' + title);
+    pdf.onclick = () => {
+      if (validateTrip(item).length) {
+        tripToCheck = item.id;
+        location.hash = href;
+        return;
+      }
+      return downloadPdf(item, pdf);
+    };
+    return el('div', { className: 'trip-row' }, open, pdf);
   }));
 }
 
@@ -259,6 +272,12 @@ async function route() {
       renderEditor();
     }
     window.scrollTo(0, 0);
+    const check = trip && trip.id === tripToCheck;
+    tripToCheck = undefined;
+    if (check) {
+      const issues = validateTrip(trip);
+      if (issues.length) showIssues(issues);
+    }
   } catch {
     showNotice('Die lokal gespeicherten Reisen konnten nicht geladen werden.', true);
   }
@@ -371,19 +390,17 @@ byId('trip-form').onsubmit = event => {
   });
 };
 
-byId('download-pdf').onclick = event => {
-  const issues = validateTrip(trip);
-  if (issues.length) return showIssues(issues);
-  return busy(event.currentTarget, async () => {
-    const version = JSON.stringify(trip);
-    const draft = structuredClone(trip);
+function downloadPdf(item, button) {
+  return busy(button, async () => {
+    const isEditor = item === trip;
+    const version = JSON.stringify(item);
+    const draft = structuredClone(item);
     const { createTravelPdf, travelPdfFilename } = await import('./pdf.js');
     const bytes = await createTravelPdf(draft);
-    if (JSON.stringify(trip) !== version) {
+    if (isEditor && JSON.stringify(trip) !== version) {
       showNotice('Die Reise wurde während der PDF-Erstellung geändert. Bitte erstelle das PDF erneut.', true);
       return;
     }
-    clearIssues();
     const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
     const link = el('a', { href: url, download: travelPdfFilename(draft) });
     document.body.append(link);
@@ -393,6 +410,13 @@ byId('download-pdf').onclick = event => {
     showNotice('PDF erstellt.');
     window.scrollTo(0, 0);
   });
+}
+
+byId('download-pdf').onclick = event => {
+  const issues = validateTrip(trip);
+  if (issues.length) return showIssues(issues);
+  clearIssues();
+  return downloadPdf(trip, event.currentTarget);
 };
 
 byId('save-close').onclick = event => busy(event.currentTarget, async () => {
