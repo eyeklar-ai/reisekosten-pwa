@@ -196,3 +196,20 @@ input::placeholder { color:var(--muted) }
 .trip-tools { flex-wrap:nowrap; border:0; padding:0; gap:0; }
 .trip-tools .trash-button { margin-left:0; }
 @media(max-width:710px) { .trip-inline { gap:5px; } .trip-inline p { font-size:.85rem; } .trip-inline small { font-size:.7rem; } }
+
+/* Compact, readable two-line travel rows */
+.trip-row { grid-template-columns:minmax(0,1fr) auto; gap:8px; padding:8px 10px; }
+.trip-link { grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+.trip-inline { display:grid; gap:2px; min-width:0; }
+.trip-inline p { font-size:1rem; white-space:normal; overflow-wrap:anywhere; }
+.trip-inline small { font-size:.82rem; white-space:nowrap; }
+.trip-link .badge { width:26px; height:26px; padding:0; font-size:0; display:grid; place-items:center; }
+.trip-link .badge::before { content:'○'; font-size:19px; line-height:1; }
+.trip-link .badge[data-state="Abgeschlossen"]::before { content:'✓'; }
+.trip-link .badge[data-state="In Bearbeitung"]::before { content:'◷'; }
+.trip-tools { flex-wrap:nowrap; border:0; padding:0; gap:0; }
+.trip-pdf { width:44px; min-width:44px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-color:transparent; background:transparent; }
+.hero { position:relative; isolation:isolate; overflow:hidden; padding:24px 18px; border-radius:20px; color:#fff; background:linear-gradient(115deg,#17132e 0%,#302070 48%,#286b79 100%); }
+.hero::before { content:''; position:absolute; inset:0; z-index:-1; opacity:.8; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 260'%3E%3Cpath d='M-50 260 Q240 40 410 120 T850 20' fill='none' stroke='%235DBFD0' stroke-opacity='.35' stroke-width='48'/%3E%3Cpath d='M-50 260 Q240 40 410 120 T850 20' fill='none' stroke='%23ffffff' stroke-opacity='.55' stroke-width='2' stroke-dasharray='12 14'/%3E%3Ccircle cx='680' cy='30' r='140' fill='%235DBFD0' fill-opacity='.12'/%3E%3C/svg%3E"); background-size:cover; background-position:center; }
+.hero button { background:#5DBFD0; color:#12111B; }
+.hero .primary:hover { background:#5DBFD0; }
