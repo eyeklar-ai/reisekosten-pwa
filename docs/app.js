@@ -223,8 +223,8 @@ function renderList(trips) {
     const date = item.startDate ? item.startDate.split('-').reverse().join('.') : '';
     const href = '#reise/' + item.id;
     const open = el('a', { className: 'trip-link', href },
-      el('div', {}, el('p', { textContent: title }),
-        el('small', { textContent: [date, item.destination !== title ? item.destination.trim() : ''].filter(Boolean).join(' · ') })),
+      el('div', { className: 'trip-inline' }, el('p', { textContent: title, title }),
+        el('small', { textContent: date })),
       setBadge(el('span', { className: 'badge' }), status),
       el('span', { className: 'open-trip', textContent: 'Öffnen' }));
     const pdf = el('button', { type: 'button', className: 'secondary trip-pdf', textContent: 'PDF erstellen' });
