@@ -1,6 +1,6 @@
 import { calculateRide, readCents, validateTrip, viennaNow } from './model.js';
 
-const dateAT = value => value ? value.split('-').reverse().join('.') : '';
+export const dateAT = value => value ? value.split('-').reverse().join('.') : '';
 const euros = cents => cents == null ? '' : (cents / 100).toFixed(2).replace('.', ',');
 
 export function pdfPayload(trip) {
@@ -43,7 +43,6 @@ export function pdfPayload(trip) {
   return { fields, costCarrier: trip.profile.costCarrier.trim(), email: trip.profile.email.trim() };
 }
 
-// These adapters require an approved PDF template or a selected recognition provider.
 export async function makePdf(trip, renderTemplate) {
   return renderTemplate(pdfPayload(trip));
 }

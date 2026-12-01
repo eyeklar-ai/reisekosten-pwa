@@ -371,6 +371,30 @@ byId('trip-form').onsubmit = event => {
   });
 };
 
+byId('download-pdf').onclick = event => {
+  const issues = validateTrip(trip);
+  if (issues.length) return showIssues(issues);
+  return busy(event.currentTarget, async () => {
+    const version = JSON.stringify(trip);
+    const draft = structuredClone(trip);
+    const { createTravelPdf, travelPdfFilename } = await import('./pdf.js');
+    const bytes = await createTravelPdf(draft);
+    if (JSON.stringify(trip) !== version) {
+      showNotice('Die Reise wurde während der PDF-Erstellung geändert. Bitte erstelle das PDF erneut.', true);
+      return;
+    }
+    clearIssues();
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const link = el('a', { href: url, download: travelPdfFilename(draft) });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    showNotice('PDF erstellt.');
+    window.scrollTo(0, 0);
+  });
+};
+
 byId('save-close').onclick = event => busy(event.currentTarget, async () => {
   await queueSave();
   showNotice('Reise gespeichert.');
