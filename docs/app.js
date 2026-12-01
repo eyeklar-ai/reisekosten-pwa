@@ -329,7 +329,9 @@ byId('trip-form').oninput = event => {
   if (!field) return;
   const [key, index, property] = field.split('.');
   const target = property ? trip[key][index] : index ? trip[key] : trip;
-  target[property || index || key] = event.target.value;
+  const name = property || index || key;
+  if (target[name] === event.target.value) return;
+  target[name] = event.target.value;
   changed();
 };
 
@@ -339,6 +341,7 @@ byId('trip-form').onclick = event => {
   const { add, remove, index, now } = button.dataset;
   if (now) {
     const current = viennaNow();
+    if (trip[now + 'Date'] === current.date && trip[now + 'Time'] === current.time) return;
     trip[now + 'Date'] = byId('edit-' + now + 'Date').value = current.date;
     trip[now + 'Time'] = byId('edit-' + now + 'Time').value = current.time;
     changed();
@@ -428,7 +431,9 @@ function downloadPdf(item, button) {
 }
 
 byId('sign-today').onclick = () => {
-  trip.signDate = byId('edit-signDate').value = viennaNow().date;
+  const today = viennaNow().date;
+  if (trip.signDate === today) return;
+  trip.signDate = byId('edit-signDate').value = today;
   changed();
 };
 
@@ -466,9 +471,28 @@ addEventListener('online', connection);
 addEventListener('offline', connection);
 if ('serviceWorker' in navigator) {
   const ready = () => { offlineReady = Boolean(navigator.serviceWorker.controller); connection(); };
-  navigator.serviceWorker.addEventListener('controllerchange', ready);
-  navigator.serviceWorker.register('./sw.js').then(ready).catch(connection);
+  let controller = navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    const next = navigator.serviceWorker.controller;
+    if (controller && next && next !== controller) byId('available-update').hidden = false;
+    controller = next;
+    ready();
+  });
+  const registration = navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+  registration.then(ready).catch(connection);
+  const checkForUpdate = () => {
+    if (navigator.onLine && document.visibilityState === 'visible') {
+      void registration.then(worker => worker.update()).catch(() => {});
+    }
+  };
+  addEventListener('online', checkForUpdate);
+  document.addEventListener('visibilitychange', checkForUpdate);
 } else connection();
+
+byId('reload-app').onclick = () => {
+  if (transactionBusy) return;
+  void saveQueue.then(() => location.reload()).catch(() => {});
+};
 
 addEventListener('beforeinstallprompt', event => {
   event.preventDefault();

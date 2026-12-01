@@ -125,3 +125,5 @@ footer { margin-top: 28px; color: var(--muted); font-size: .85rem }
   .totals { grid-template-columns: 1fr }
   .actions button { width: 100% }
 }
+
+.update { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 14px; margin-bottom: 16px; background: #dceee2; border-radius: 8px }
