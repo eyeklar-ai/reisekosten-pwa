@@ -70,7 +70,7 @@ main { width: min(100%, 1120px); padding: 40px clamp(22px, 5vw, 62px); margin-in
 .trip-row small { display: block; color: var(--muted); overflow-wrap: anywhere }
 .open-trip { font-size: .9rem; color: var(--green); font-weight: 700 }
 .badge { display: inline-block; border-radius: 20px; padding: 4px 9px; color: #62490e; background: #fbefce; font-size: .8rem; font-weight: 670; white-space: nowrap; line-height: 1.4 }
-.badge[data-state="Geprüft"] { color: #155d36; background: #e0f3e5 }
+.badge[data-state="Abgeschlossen"] { color: #155d36; background: #e0f3e5 }
 .badge[data-state="In Bearbeitung"] { color: #214e70; background: #e5f1fb }
 .back { display: inline-block; padding-block: 10px }
 .editor-heading { margin-top: 8px }

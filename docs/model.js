@@ -73,8 +73,7 @@ function clock(value) {
 }
 
 export function tripStatus(trip) {
-  if (trip.checkedAt) return 'Geprüft';
-  return trip.endDate && trip.endTime ? 'In Bearbeitung' : 'Offen';
+  return trip.pdfCreatedAt ? 'Abgeschlossen' : 'In Bearbeitung';
 }
 
 export function validateTrip(trip) {

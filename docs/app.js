@@ -235,7 +235,7 @@ function showIssues(issues) {
 }
 
 function changed() {
-  if (trip.checkedAt) delete trip.checkedAt;
+  delete trip.pdfCreatedAt;
   clearIssues();
   syncSummary();
   void queueSave().catch(() => {});
@@ -379,7 +379,6 @@ byId('trip-form').onsubmit = event => {
   if (issues.length) return showIssues(issues);
   return busy(event.submitter, async () => {
     const tripId = trip.id;
-    trip.checkedAt = new Date().toISOString();
     await queueSave();
     if (trip?.id !== tripId) return;
     clearIssues();
@@ -396,9 +395,22 @@ function downloadPdf(item, button) {
     const draft = structuredClone(item);
     const { createTravelPdf, travelPdfFilename } = await import('./pdf.js');
     const bytes = await createTravelPdf(draft);
-    if (isEditor && JSON.stringify(trip) !== version) {
+    if (isEditor ? JSON.stringify(trip) !== version : trip?.id === draft.id) {
       showNotice('Die Reise wurde während der PDF-Erstellung geändert. Bitte erstelle das PDF erneut.', true);
       return;
+    }
+    const pdfCreatedAt = new Date().toISOString();
+    if (isEditor) {
+      trip.pdfCreatedAt = pdfCreatedAt;
+      try {
+        await queueSave();
+      } catch (error) {
+        if (trip === item && trip.pdfCreatedAt === pdfCreatedAt) delete trip.pdfCreatedAt;
+        throw error;
+      }
+      if (trip === item) syncSummary();
+    } else {
+      await saveTrip({ ...draft, pdfCreatedAt });
     }
     const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
     const link = el('a', { href: url, download: travelPdfFilename(draft) });
@@ -407,6 +419,10 @@ function downloadPdf(item, button) {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
     showNotice('PDF erstellt.');
+    if (!isEditor && !byId('home').hidden) {
+      const updatedTrips = await getTrips();
+      if (!byId('home').hidden) renderList(updatedTrips);
+    }
     window.scrollTo(0, 0);
   }, error => 'PDF konnte nicht erstellt werden. ' + error.message);
 }
