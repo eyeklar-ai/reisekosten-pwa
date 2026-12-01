@@ -125,3 +125,8 @@ footer { margin-top: 28px; color: var(--muted); font-size: .85rem }
   .totals { grid-template-columns: 1fr }
   .actions button { width: 100% }
 }
+
+dialog { width: min(94vw, 460px); padding: 22px; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 12px }
+dialog::backdrop { background: #122a2388 }
+dialog label, #template-message, #configure-template { margin-top: 12px }
+#template-message { color: var(--danger) }

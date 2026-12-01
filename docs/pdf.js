@@ -1,186 +1,129 @@
-import { PDFDocument, StandardFonts, PageSizes, rgb } from './vendor/pdf-lib.js';
-import { calculateRide, readCents, totals } from './model.js';
-import { dateAT, makePdf } from './integrations.js';
+import { PDFDocument, PDFName, PDFRawStream, StandardFonts, decodePDFRawStream, rgb } from './vendor/pdf-lib.js';
+import { formFields } from './form-fields.js';
+import { makePdf } from './integrations.js';
 
-const formatEuro = new Intl.NumberFormat('de-AT', { style: 'currency', currency: 'EUR' });
-const formatNumber = new Intl.NumberFormat('de-AT');
-const euro = cents => formatEuro.format(cents / 100).replace(/[\u00a0\u202f]/g, ' ');
-const km = value => formatNumber.format(value) + ' km';
-const ink = rgb(.095, .16, .135);
-const green = rgb(.125, .345, .239);
-const muted = rgb(.31, .39, .35);
-const line = rgb(.82, .87, .84);
-const margin = 44;
+const originalHash = '67ea81156eb895b8ffb828e2942550af1879369505e788ac8aef80c0a04a643c';
+const originalStreamLength = 45975;
+// The two text objects belonging to the original's preprinted employee and cost carrier.
+const fixedTextRanges = [[45074, 45296], [45741, 45974]];
+const color = rgb(.231, .168, .411);
+const centeredFields = /^(Art der Ausgabe|Ausgaben|ERKreditk|FahrtTyp|Name(?:[1-3])?$|Mitfahrer|GefahreneKM|StartKM|EndKM|Satz|Ansatz|Kilometergeld|TagRow|Mittagessen bezahlt durchRow|Abendessen bezahlt durchRow)/;
+const amounts = /^(Ausgaben|ERKreditk|Ansatz|Kilometergeld)/;
+const integer = /^(StartKM|EndKM|GefahreneKM)/;
+const decimals = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const thousands = new Intl.NumberFormat('de-DE', { useGrouping: 'always' });
+export const maxTemplateSize = 3_000_000;
 
-function normalize(text) {
-  return String(text).replace(/\s+/gu, ' ').trim().normalize('NFC');
+export async function prepareTravelTemplate(bytes) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const hash = [...digest].map(value => value.toString(16).padStart(2, '0')).join('');
+  if (hash !== originalHash) {
+    throw new Error('Verwende die Originaldatei „0_VORLAGE REISERECHNUNG.pdf“. Diese Datei hat einen anderen Stand.');
+  }
+
+  const original = await PDFDocument.load(bytes);
+  const page = original.getPage(0);
+  const contents = PDFName.of('Contents');
+  const raw = page.node.lookup(contents);
+  if (!(raw instanceof PDFRawStream)) throw new Error('Die Formularstruktur ist unerwartet.');
+  const content = decodePDFRawStream(raw).decode().slice();
+  if (content.length !== originalStreamLength) throw new Error('Die Formularstruktur ist unerwartet.');
+  for (const [start, end] of fixedTextRanges) content.fill(0x20, start, end);
+  page.node.set(contents, original.context.register(original.context.flateStream(content)));
+  page.node.delete(PDFName.of('Annots'));
+
+  // Copy only the page background into a new document. Form actions and source
+  // document metadata stay out of both the local blank and the exported PDF.
+  const blank = await PDFDocument.create();
+  const background = await blank.embedPage(page);
+  blank.addPage([page.getWidth(), page.getHeight()]).drawPage(background);
+  return blank.save();
 }
 
-function measure(text, font, size) {
+function normalizedValue(name, raw) {
+  if (!raw) return '';
+  if (amounts.test(name)) return decimals.format(Number(raw.replace(',', '.')));
+  if (integer.test(name)) return thousands.format(Number(raw));
+  return raw.replace(/\s+/gu, ' ').trim().normalize('NFC');
+}
+
+function textMetrics(text, font) {
   try {
-    return font.widthOfTextAtSize(text, size);
+    return { width: font.widthOfTextAtSize(text, 1) };
   } catch {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
-    context.font = size + 'px Arial, sans-serif';
-    return context.measureText(text).width;
+    context.font = '100px Arial, sans-serif';
+    return { width: context.measureText(text).width / 100, canvas };
   }
 }
 
-function wrap(text, font, size, width) {
-  const lines = [];
-  let current = '';
-  for (const word of normalize(text).split(' ')) {
-    const next = current ? current + ' ' + word : word;
-    if (measure(next, font, size) <= width) {
-      current = next;
+function fitLines(text, font, maxSize, width, height, wrap) {
+  const single = textMetrics(text, font);
+  if (single.width * maxSize <= width) return { size: maxSize, lines: [{ text, ...single }] };
+  if (wrap) {
+    const words = text.split(' ');
+    let best;
+    for (let cut = 1; cut < words.length; cut += 1) {
+      const first = words.slice(0, cut).join(' ');
+      const second = words.slice(cut).join(' ');
+      const a = textMetrics(first, font);
+      const b = textMetrics(second, font);
+      const size = Math.min(maxSize, height / 1.65, width / Math.max(a.width, b.width));
+      if (!best || size > best.size) best = { size, lines: [{ text: first, ...a }, { text: second, ...b }] };
+    }
+    if (best && best.size > Math.min(maxSize, width / single.width)) return best;
+  }
+  return { size: Math.min(maxSize, width / single.width), lines: [{ text, ...single }] };
+}
+
+async function drawField(pdf, page, font, name, rect, maximumSize, value) {
+  const [left, top, right, bottom] = rect;
+  const width = right - left - 4;
+  const height = bottom - top;
+  const wrap = /^(Von bisRow|Name(?:[1-3])?$|Grund der Reise|wohin|Art der Ausgabe|Name Dienstnehmer)/.test(name);
+  const { size, lines } = fitLines(value, font, maximumSize, width, height, wrap);
+  if (size < 4.5) throw new Error('Der Eintrag für „' + name + '“ ist zu lang für das PDF-Formular.');
+
+  for (const [i, info] of lines.entries()) {
+    const center = centeredFields.test(name);
+    const x = center ? (left + right - info.width * size) / 2 : left + 2;
+    const y = page.getHeight() - (top + bottom) / 2 - size * .32 +
+      ((lines.length - 1) / 2 - i) * size * .89;
+    if (!info.canvas) {
+      page.drawText(info.text, { x, y, size, font, color });
       continue;
     }
-    if (current) lines.push(current);
-    current = '';
-    for (const char of word) {
-      if (current && measure(current + char, font, size) > width) {
-        lines.push(current);
-        current = '';
-      }
-      current += char;
-    }
-  }
-  if (current) lines.push(current);
-  return lines;
-}
-
-// Keep Latin text selectable. For glyphs unavailable in the standard PDF fonts,
-// draw the affected line with the browser's fonts without changing its spelling.
-async function drawText(pdf, page, text, options) {
-  try {
-    options.font.encodeText(text);
-  } catch {
-    const { x, y, size, font, color } = options;
-    const canvas = document.createElement('canvas');
-    const scale = 3;
-    const measured = measure(text, font, size);
-    canvas.width = Math.ceil((measured + 4) * scale);
-    canvas.height = Math.ceil(size * 1.65 * scale);
-    const context = canvas.getContext('2d');
-    context.scale(scale, scale);
-    context.font = size + 'px Arial, sans-serif';
-    context.direction = 'ltr';
-    context.fillStyle = 'rgb(' + [color.red, color.green, color.blue].map(c => Math.round(c * 255)).join(',') + ')';
-    context.fillText(text, 0, size);
+    const scale = 4;
+    const canvas = info.canvas;
+    canvas.width = Math.ceil((info.width * size + 2) * scale);
+    canvas.height = Math.ceil(size * 1.5 * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+    ctx.font = size + 'px Arial, sans-serif';
+    ctx.fillStyle = '#3b2b69';
+    ctx.fillText(info.text, 0, size);
     const image = await pdf.embedPng(canvas.toDataURL('image/png'));
     page.drawImage(image, { x, y: y + size - canvas.height / scale, width: canvas.width / scale, height: canvas.height / scale });
-    return;
   }
-  page.drawText(text, options);
 }
 
 export function travelPdfFilename(trip) {
   return 'Reiseabrechnung-' + trip.startDate + '.pdf';
 }
 
-export function createTravelPdf(trip) {
+export function createTravelPdf(trip, template) {
   return makePdf(trip, async ({ fields, costCarrier }) => {
-    const pdf = await PDFDocument.create();
+    const pdf = await PDFDocument.load(template);
     pdf.setTitle('Reiseabrechnung');
     pdf.setCreator('Dienstreise');
-    const regular = await pdf.embedFont(StandardFonts.Helvetica);
-    const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-    const [width, height] = PageSizes.A4;
-    let page;
-    let y;
-
-    function newPage() {
-      page = pdf.addPage(PageSizes.A4);
-      y = height - margin;
-      page.drawText('Reiseabrechnung', { x: margin, y: y - 23, size: 25, font: bold, color: green });
-      page.drawText('Testexport der Reisekosten-App', { x: margin, y: y - 41, size: 10, font: regular, color: muted });
-      y -= 63;
-    }
-
-    function reserve(points) {
-      if (y - points < margin + 18) newPage();
-    }
-
-    function section(title) {
-      reserve(60);
-      y -= 11;
-      page.drawLine({ start: { x: margin, y }, end: { x: width - margin, y }, color: line, thickness: 1 });
-      y -= 20;
-      page.drawText(title, { x: margin, y, size: 13, font: bold, color: green });
-      y -= 20;
-    }
-
-    async function row(label, value) {
-      if (value === '') return;
-      const labelWidth = 142;
-      const lines = wrap(value, regular, 11, width - 2 * margin - labelWidth);
-      reserve(Math.max(1, lines.length) * 15 + 5);
-      page.drawText(label, { x: margin, y, size: 10, font: bold, color: muted });
-      for (const text of lines) {
-        await drawText(pdf, page, text, { x: margin + labelWidth, y, size: 11, font: regular, color: ink });
-        y -= 15;
-      }
-      y -= 4;
-    }
-
-    newPage();
-    section('Reise und Stammdaten');
-    await row('Name', fields['Name Dienstnehmer']);
-    await row('Kostenstelle', fields.Kostenstelle);
-    await row('Kostenträger', costCarrier);
-    await row('Reisegrund', fields['Grund der Reise']);
-    await row('Reiseziel', fields.wohin);
-    await row('Reisebeginn', fields['Datum vom'] + ' · ' + trip.startTime);
-    await row('Reiseende', fields['Datum bis'] + ' · ' + trip.endTime);
-
-    for (const [i, ride] of trip.rides.entries()) {
-      const result = calculateRide(ride);
-      section('Fahrt ' + (i + 1));
-      await row('Strecke', ride.route);
-      await row('Fahrzeug', ride.vehicle === 'Firma' ? 'Firmen-Kfz' : 'Privat-Kfz');
-      await row('Kilometerstand', km(Number(ride.startKm)) + ' bis ' + km(Number(ride.endKm)));
-      await row('Gefahrene Kilometer', km(result.km));
-      await row('Mitfahrer', ride.names.trim()
-        ? (ride.passengers.trim() || '0') + ' · ' + ride.names.trim() : (ride.passengers.trim() || '0'));
-      await row('Ansatz / Kilometergeld', euro(result.referenceCents) + ' / ' + euro(result.reimbursementCents));
-    }
-
-    const expenses = trip.expenses.filter(row => row.description.trim());
-    if (expenses.length) {
-      section('Ausgaben');
-      for (const expense of expenses) {
-        await row('Ausgabe', expense.description);
-        if (expense.outOfPocket.trim()) await row('Selbst bezahlt', euro(readCents(expense.outOfPocket)));
-        if (expense.companyPaid.trim()) await row('Von der Firma bezahlt', euro(readCents(expense.companyPaid)));
-      }
-    }
-
-    const meals = trip.meals.filter(row => row.day);
-    if (meals.length) {
-      section('Tagesgeld und bezahlte Essen');
-      for (const meal of meals) {
-        await row('Datum', dateAT(meal.day));
-        if (meal.lunch.trim()) await row('Mittagessen bezahlt durch', meal.lunch);
-        if (meal.dinner.trim()) await row('Abendessen bezahlt durch', meal.dinner);
-      }
-    }
-
-    section('Summen');
-    const result = totals(trip);
-    await row('Strecke', km(result.km));
-    await row('Kilometergeld', euro(result.mileage));
-    await row('Selbst bezahlte Ausgaben', euro(result.expenses));
-    await row('Unterschriftsdatum', trip.signDate ? dateAT(trip.signDate) : '');
-    reserve(37);
-    page.drawText('Unterschrift', { x: margin, y: y - 25, size: 10, font: bold, color: muted });
-    page.drawLine({ start: { x: margin + 142, y: y - 25 }, end: { x: width - margin, y: y - 25 }, color: muted, thickness: .7 });
-
-    const pages = pdf.getPages();
-    for (const [i, sheet] of pages.entries()) {
-      sheet.drawText('Seite ' + (i + 1) + ' / ' + pages.length, {
-        x: margin, y: 26, size: 9, font: regular, color: muted
-      });
+    const page = pdf.getPage(0);
+    const font = await pdf.embedFont(StandardFonts.Helvetica);
+    fields.Kostenträger = costCarrier;
+    fields.Satz = '0,5';
+    for (const [name, rect, size] of formFields) {
+      const value = normalizedValue(name, fields[name]);
+      if (value) await drawField(pdf, page, font, name, rect, size, value);
     }
     return pdf.save();
   });

@@ -1,6 +1,6 @@
 import { LIMITS, emptyProfile, emptyRide, emptyExpense, emptyMeal, newTrip, viennaNow, calculateRide,
   totals, tripStatus, validateTrip } from './model.js';
-import { getProfile, saveProfile, getTrips, saveTrip, deleteTrip } from './storage.js';
+import { getProfile, saveProfile, getTrips, saveTrip, deleteTrip, getTravelTemplate, saveTravelTemplate } from './storage.js';
 
 const byId = id => document.getElementById(id);
 const money = new Intl.NumberFormat('de-AT', { style: 'currency', currency: 'EUR' });
@@ -45,6 +45,8 @@ let savedSnapshot = '';
 let saveQueue = Promise.resolve();
 let routeRequest = 0;
 let tripToCheck;
+let templateReady;
+let resumePdf;
 let installPrompt;
 let offlineReady = false;
 let transactionBusy = false;
@@ -265,7 +267,10 @@ async function route() {
     }
     trip = selected;
     if (view === 'home') renderList(trips);
-    if (view === 'profile') renderProfileFields('default-profile', profile || emptyProfile(), false);
+    if (view === 'profile') {
+      renderProfileFields('default-profile', profile || emptyProfile(), false);
+      renderTemplateState();
+    }
     if (trip) {
       savedRevision = trip.revision;
       savedSnapshot = JSON.stringify(trip);
@@ -283,14 +288,14 @@ async function route() {
   }
 }
 
-async function busy(button, action) {
+async function busy(button, action, errorMessage) {
   if (transactionBusy) return;
   transactionBusy = true;
   button.disabled = true;
   try {
     await action();
-  } catch {
-    showNotice('Der Vorgang konnte nicht gespeichert oder ausgeführt werden. Bitte versuche es erneut.', true);
+  } catch (error) {
+    showNotice(errorMessage?.(error) || 'Der Vorgang konnte nicht gespeichert oder ausgeführt werden. Bitte versuche es erneut.', true);
   } finally {
     transactionBusy = false;
     button.disabled = false;
@@ -395,8 +400,13 @@ function downloadPdf(item, button) {
     const isEditor = item === trip;
     const version = JSON.stringify(item);
     const draft = structuredClone(item);
+    const source = await getTravelTemplate();
+    if (!source) {
+      openTemplateDialog(() => downloadPdf(item, button));
+      return;
+    }
     const { createTravelPdf, travelPdfFilename } = await import('./pdf.js');
-    const bytes = await createTravelPdf(draft);
+    const bytes = await createTravelPdf(draft, source);
     if (isEditor && JSON.stringify(trip) !== version) {
       showNotice('Die Reise wurde während der PDF-Erstellung geändert. Bitte erstelle das PDF erneut.', true);
       return;
@@ -409,8 +419,55 @@ function downloadPdf(item, button) {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
     showNotice('PDF erstellt.');
     window.scrollTo(0, 0);
-  });
+  }, error => 'PDF konnte nicht erstellt werden. ' + error.message);
 }
+
+function renderTemplateState() {
+  byId('template-state').textContent = templateReady
+    ? 'Das Originalformular ist auf diesem Gerät hinterlegt.'
+    : 'Hinterlege das Originalformular einmal auf diesem Gerät.';
+}
+
+function openTemplateDialog(resume) {
+  resumePdf = resume;
+  byId('template-form').reset();
+  byId('template-message').hidden = true;
+  byId('template-dialog').showModal();
+}
+
+byId('configure-template').onclick = () => openTemplateDialog();
+byId('template-cancel').onclick = () => byId('template-dialog').close();
+byId('template-dialog').addEventListener('cancel', event => {
+  if (byId('template-save').disabled) event.preventDefault();
+});
+byId('template-dialog').addEventListener('close', () => { resumePdf = undefined; });
+byId('template-form').onsubmit = async event => {
+  event.preventDefault();
+  const file = byId('template-file').files[0];
+  const save = byId('template-save');
+  const cancel = byId('template-cancel');
+  const message = byId('template-message');
+  if (!file || save.disabled) return;
+  save.disabled = cancel.disabled = true;
+  message.hidden = true;
+  let resume;
+  try {
+    const { maxTemplateSize, prepareTravelTemplate } = await import('./pdf.js');
+    if (file.size > maxTemplateSize) throw new Error('Die ausgewählte Datei ist zu groß.');
+    await saveTravelTemplate(await prepareTravelTemplate(await file.arrayBuffer()));
+    templateReady = true;
+    renderTemplateState();
+    resume = resumePdf;
+    byId('template-dialog').close();
+    showNotice('Originalformular auf diesem Gerät gespeichert.');
+  } catch (error) {
+    message.textContent = error.message || 'Die Vorlage konnte nicht gespeichert werden.';
+    message.hidden = false;
+  } finally {
+    save.disabled = cancel.disabled = false;
+  }
+  if (resume) await resume();
+};
 
 byId('download-pdf').onclick = event => {
   const issues = validateTrip(trip);
@@ -470,7 +527,8 @@ document.querySelector('.skip').onclick = event => {
 addEventListener('hashchange', route);
 
 try {
-  await getProfile();
+  const [, storedTemplate] = await Promise.all([getProfile(), getTravelTemplate()]);
+  templateReady = Boolean(storedTemplate);
   storageReady = true;
   await route();
 } catch {
