@@ -14,18 +14,32 @@
 </head>
 <body>
   <a class="skip" href="#main">Zum Inhalt</a>
-  <aside class="sidebar">
-    <a class="brand" href="#reisen">
-      <img src="./icons/icon-192.png" width="46" height="46" alt="">
-      <span>Dienstreise<small id="brand-subtitle">Reisekosten</small></span>
-    </a>
-    <nav aria-label="Hauptnavigation">
-      <a href="#reisen" data-view="reisen">Meine Reisen</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <button type="button" class="menu-icon" id="open-menu" aria-label="Menü öffnen" aria-haspopup="dialog" aria-controls="app-menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <a class="brand" href="#reisen">
+        <img src="./icons/icon-192.png" width="40" height="40" alt="">
+        <span>Dienstreise<small id="brand-subtitle">Reisekosten</small></span>
+      </a>
+      <nav class="primary-nav" aria-label="Hauptnavigation">
+        <a href="#reisen" data-view="reisen">Meine Reisen</a>
+      </nav>
+    </div>
+  </header>
+  <dialog class="app-menu" id="app-menu" aria-labelledby="menu-title">
+    <div class="menu-heading">
+      <h2 id="menu-title">Menü</h2>
+      <button type="button" class="menu-icon" id="close-menu" aria-label="Menü schließen" autofocus>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <nav class="menu-nav" aria-label="Einstellungen">
       <a href="#profil" data-view="profil">Stammdaten</a>
       <a href="#installation" data-view="installation">App installieren</a>
     </nav>
-    <div class="connection" id="connection"><i></i><span>Offline-Status wird geprüft</span></div>
-  </aside>
+  </dialog>
   <main id="main" tabindex="-1">
     <noscript>Bitte aktiviere JavaScript, um deine Reisen zu erfassen.</noscript>
     <div id="notice" role="status" aria-live="polite"></div>
@@ -141,6 +155,7 @@
     </section>
 
     <section id="profile" hidden>
+      <a class="back" href="#reisen">Zur Reiseübersicht</a>
       <div class="section-header"><div><h1>Stammdaten</h1><p>Erfasse Name und Kostenträger einmal. Neue Reisen übernehmen diese Angaben automatisch.</p></div></div>
       <form id="profile-form" class="card">
         <div class="grid" id="default-profile"></div>
@@ -150,6 +165,7 @@
     </section>
 
     <section id="install" hidden>
+      <a class="back" href="#reisen">Zur Reiseübersicht</a>
       <div class="section-header"><div><h1>App installieren</h1><p>Starte Dienstreise über ein Symbol auf deinem Gerät.</p></div></div>
       <div class="card install">
         <div id="install-ready" hidden><button type="button" id="install-button" class="primary">Dienstreise installieren</button></div>
@@ -162,7 +178,10 @@
       </div>
     </section>
 
-    <footer>Reisedaten bleiben auf diesem Gerät.</footer>
+    <footer>
+      <span>Reisedaten bleiben auf diesem Gerät.</span>
+      <div class="connection" id="connection"><i></i><span>Offline-Status wird geprüft</span></div>
+    </footer>
   </main>
   <template id="empty-icon">
     <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">

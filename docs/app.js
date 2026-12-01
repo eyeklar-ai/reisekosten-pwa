@@ -513,6 +513,27 @@ byId('install-button').onclick = async () => {
   byId('install-ready').hidden = true;
 };
 addEventListener('appinstalled', () => { byId('install-ready').hidden = true; });
+const appMenu = byId('app-menu');
+const openMenu = byId('open-menu');
+
+openMenu.onclick = () => {
+  appMenu.showModal();
+  openMenu.setAttribute('aria-expanded', 'true');
+};
+
+byId('close-menu').onclick = () => appMenu.close();
+appMenu.addEventListener('close', () => openMenu.setAttribute('aria-expanded', 'false'));
+appMenu.addEventListener('click', event => {
+  if (event.target.closest('a')) {
+    appMenu.close();
+    return;
+  }
+  if (event.target !== appMenu) return;
+  const bounds = appMenu.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right ||
+      event.clientY < bounds.top || event.clientY > bounds.bottom) appMenu.close();
+});
+
 document.querySelector('.skip').onclick = event => {
   event.preventDefault();
   byId('main').focus();
