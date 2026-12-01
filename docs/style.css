@@ -254,3 +254,5 @@ body:has(#home:not([hidden])) .brand::after { content:''; position:absolute; lef
 
 @font-face { font-family:Lexend; src:url("./Lexend%5Bwght%5D.ttf") format("truetype"); font-style:normal; font-weight:100 900; font-display:swap; }
 :root { font-family:Lexend,system-ui,sans-serif; }
+
+#home .hero h1 { transform:translateY(24px); }
