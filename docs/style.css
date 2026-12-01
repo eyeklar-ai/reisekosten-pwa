@@ -256,3 +256,6 @@ body:has(#home:not([hidden])) .brand::after { content:''; position:absolute; lef
 :root { font-family:Lexend,system-ui,sans-serif; }
 
 #home .hero h1 { transform:translateY(24px); }
+
+.app-menu[open] { display:flex; flex-direction:column; }
+.app-menu .menu-install { margin-top:auto; padding-top:16px; padding-bottom:env(safe-area-inset-bottom); }
