@@ -1,0 +1,32 @@
+const prefix = 'reisekosten:' + self.registration.scope + ':';
+const cacheName = prefix + 'ff0fc37b94e65227';
+const files = ["./app.js","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./index.html","./integrations.js","./manifest.webmanifest","./model.js","./storage.js","./style.css"];
+const entry = new URL('./index.html', self.registration.scope).href;
+const urls = new Set(files.map(path => new URL(path, self.registration.scope).href));
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(cacheName).then(cache =>
+    cache.addAll(files.map(path => new Request(path, { cache: 'reload' })))));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter(name => name.startsWith(prefix) && name !== cacheName)
+      .map(name => caches.delete(name)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+  const url = new URL(request.url);
+  const isEntry = request.mode === 'navigate' &&
+    [self.registration.scope, entry].includes(url.origin + url.pathname);
+  if (!isEntry && !urls.has(request.url)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(cacheName);
+    return (await cache.match(isEntry ? entry : request)) || fetch(request);
+  })());
+});

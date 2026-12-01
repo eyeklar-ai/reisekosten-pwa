@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="de-AT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#122a23">
+  <meta name="description" content="Dienstreisen und Ausgaben erfassen und lokal speichern.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./style.css">
+  <title>Dienstreise – Reisekosten</title>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Zum Inhalt</a>
+  <aside class="sidebar">
+    <a class="brand" href="#reisen">
+      <img src="./icons/icon-192.png" width="46" height="46" alt="">
+      <span>Dienstreise<small>Reisekosten</small></span>
+    </a>
+    <nav aria-label="Hauptnavigation">
+      <a href="#reisen" data-view="reisen">Meine Reisen</a>
+      <a href="#profil" data-view="profil">Stammdaten</a>
+      <a href="#installation" data-view="installation">App installieren</a>
+    </nav>
+    <div class="connection" id="connection"><i></i><span>Offline-Status wird geprüft</span></div>
+  </aside>
+  <main id="main" tabindex="-1">
+    <noscript>Bitte aktiviere JavaScript, um deine Reisen zu erfassen.</noscript>
+    <div id="notice" role="status" aria-live="polite"></div>
+
+    <section id="home" hidden>
+      <div class="hero">
+        <div>
+          <h1>Meine Dienstreisen</h1>
+          <p>Reise beginnen, Zeiten und Kilometerstände erfassen und später ergänzen.</p>
+        </div>
+        <button id="new-trip" class="primary" type="button"><span aria-hidden="true">+</span> Neue Reise</button>
+      </div>
+      <div class="section-header">
+        <h2>Reiseübersicht</h2>
+        <label id="filter-label" hidden>Anzeige
+          <select id="filter">
+            <option value="all">Alle Reisen</option>
+            <option>Offen</option>
+            <option>In Bearbeitung</option>
+            <option>Geprüft</option>
+          </select>
+        </label>
+      </div>
+      <div id="trips"></div>
+    </section>
+
+    <section id="editor" hidden>
+      <a class="back" href="#reisen">Zur Reiseübersicht</a>
+      <div class="section-header editor-heading">
+        <div><h1>Reise erfassen</h1><p id="save-state" role="status"></p></div>
+        <span class="badge" id="edit-status"></span>
+      </div>
+      <form id="trip-form" novalidate>
+        <div class="card">
+          <h2>Reisebeginn und Reiseende</h2>
+          <p class="hint">Die Zeiten beziehen sich auf Österreich. Du kannst das Reiseende später ergänzen.</p>
+          <div class="grid phases">
+            <div class="phase">
+              <div class="phase-title"><h3>Reisebeginn</h3><button data-now="start" type="button" class="quiet">Jetzt eintragen</button></div>
+              <div class="grid">
+                <label>Startdatum<input data-field="startDate" type="date"></label>
+                <label>Startzeit<input data-field="startTime" type="time"></label>
+              </div>
+            </div>
+            <div class="phase">
+              <div class="phase-title"><h3>Reiseende</h3><button data-now="end" type="button" class="quiet">Jetzt eintragen</button></div>
+              <div class="grid">
+                <label>Enddatum<input data-field="endDate" type="date"></label>
+                <label>Endzeit<input data-field="endTime" type="time"></label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Fahrten</h2>
+          <div id="rides"></div>
+          <button type="button" class="secondary" data-add="rides">Weitere Fahrt hinzufügen</button>
+        </div>
+
+        <div class="card">
+          <h2>Reiseangaben</h2>
+          <div class="grid">
+            <label>Reisegrund<input data-field="purpose" maxlength="160" placeholder="z. B. Besprechung"></label>
+            <label>Reiseziel<input data-field="destination" maxlength="160" placeholder="z. B. Musterstadt"></label>
+          </div>
+        </div>
+
+        <details class="card" id="expenses-section">
+          <summary>Ausgaben und Belege <span id="expenses-count" class="count"></span></summary>
+          <div id="expenses"></div>
+          <button type="button" class="secondary" data-add="expenses">Ausgabe hinzufügen</button>
+        </details>
+
+        <details class="card" id="meals-section">
+          <summary>Tagesgeld und bezahlte Essen <span id="meals-count" class="count"></span></summary>
+          <p class="hint">Trage hier den Tag und gegebenenfalls ein, wer das Essen bezahlt hat.</p>
+          <div id="meals"></div>
+          <button type="button" class="secondary" data-add="meals">Tag hinzufügen</button>
+        </details>
+
+        <details class="card" id="profile-section">
+          <summary>Stammdaten dieser Reise</summary>
+          <p class="hint">Diese Angaben gelten für die aktuelle Reise. Die Vorlage für neue Reisen änderst du unter „Stammdaten“.</p>
+          <div class="grid" id="trip-profile"></div>
+          <button type="button" class="secondary" id="use-profile">Aktuelle Stammdaten übernehmen</button>
+        </details>
+
+        <div class="card">
+          <h2>Reisedaten prüfen</h2>
+          <div class="totals">
+            <div><span>Strecke</span><strong id="total-km"></strong></div>
+            <div><span>Kilometergeld</span><strong id="total-mileage"></strong></div>
+            <div><span>Selbst bezahlte Ausgaben</span><strong id="total-expenses"></strong></div>
+          </div>
+          <label class="signature">Unterschriftsdatum (optional)<input type="date" data-field="signDate"></label>
+          <p class="hint">Die Pflichtfeldprüfung bereitet die Reise für das spätere PDF vor.</p>
+          <div id="issues" hidden></div>
+          <div class="actions">
+            <button type="submit" class="primary">Reise prüfen</button>
+            <button type="button" id="save-close" class="secondary">Speichern und schließen</button>
+          </div>
+        </div>
+        <button type="button" id="remove-trip" class="danger">Reise löschen</button>
+      </form>
+    </section>
+
+    <section id="profile" hidden>
+      <div class="section-header"><div><h1>Stammdaten</h1><p>Diese Angaben werden für neue Reisen übernommen.</p></div></div>
+      <form id="profile-form" class="card">
+        <div class="grid" id="default-profile"></div>
+        <p class="hint">Deine Angaben werden in diesem Browser gespeichert.</p>
+        <button type="submit" class="primary">Stammdaten speichern</button>
+      </form>
+    </section>
+
+    <section id="install" hidden>
+      <div class="section-header"><div><h1>App installieren</h1><p>Starte Dienstreise über ein Symbol auf deinem Gerät.</p></div></div>
+      <div class="card install">
+        <div id="install-ready" hidden><button type="button" id="install-button" class="primary">Dienstreise installieren</button></div>
+        <h2>iPhone und iPad</h2>
+        <p>Öffne diese Seite in Safari. Wähle im Teilen-Menü „Zum Home-Bildschirm“ und aktiviere, falls angeboten, „Als Web-App öffnen“.</p>
+        <h2>Android und Computer</h2>
+        <p>Wähle im Browsermenü „App installieren“ oder „Zum Startbildschirm hinzufügen“, wenn dein Browser diese Funktion anbietet.</p>
+        <h2>Offline nutzen</h2>
+        <p>Öffne die App einmal mit Internetverbindung. Sobald „Offline verfügbar“ angezeigt wird, kannst du sie auch ohne Verbindung neu öffnen.</p>
+      </div>
+    </section>
+
+    <footer>Reisedaten bleiben auf diesem Gerät.</footer>
+  </main>
+  <template id="empty-icon">
+    <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="7" y="13" width="34" height="26" rx="4"/><path d="M17 13V9h14v4M8 23h32M21 21h6v5h-6z"/>
+    </svg>
+  </template>
+</body>
+</html>
