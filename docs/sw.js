@@ -1,5 +1,5 @@
 const prefix = 'reisekosten:' + self.registration.scope + ':';
-const cacheName = prefix + 'reiserechnung-title-20261201';
+const cacheName = prefix + 'lexend-20261201';
 const files = ["./Education_Group_Bildungsagentur_Logo_RGB-e1748437048500.png","./file_00000000658482109247da47c964348c.png","./app.js","./form-fields.js","./forms/reiseabrechnung.pdf","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./index.html","./integrations.js","./manifest.webmanifest","./model.js","./pdf.js","./storage.js","./style.css","./vendor/pdf-lib-LICENSE.md","./vendor/pdf-lib.js"];
 const entry = new URL('./index.html', self.registration.scope).href;
 const urls = new Set(files.map(path => new URL(path, self.registration.scope).href));
@@ -8,6 +8,7 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
     await cache.addAll(files.map(path => new Request(path, { cache: 'reload' })));
+    try { await cache.add(new Request('./fonts/Lexend.ttf', {cache:'reload'})); } catch {} 
     await self.skipWaiting();
   })());
 });
@@ -27,9 +28,9 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   const isEntry = request.mode === 'navigate' &&
     [self.registration.scope, entry].includes(url.origin + url.pathname);
-  if (!isEntry && !urls.has(request.url)) return;
+  if (!isEntry && !urls.has(request.url) && !url.pathname.endsWith('/fonts/Lexend.ttf')) return;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
-    return (await cache.match(isEntry ? entry : request)) || fetch(request);
+    const cached = await cache.match(isEntry ? entry : request); if(cached) return cached; const response = await fetch(request); if(response.ok && url.pathname.endsWith('/fonts/Lexend.ttf')) await cache.put(request,response.clone()); return response;
   })());
 });
