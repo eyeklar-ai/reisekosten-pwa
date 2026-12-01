@@ -1,5 +1,5 @@
 const prefix = 'reisekosten:' + self.registration.scope + ':';
-const cacheName = prefix + 'e6227389d7f5add4';
+const cacheName = prefix + '715234d7d82db4d8';
 const files = ["./app.js","./form-fields.js","./forms/reiseabrechnung.pdf","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./index.html","./integrations.js","./manifest.webmanifest","./model.js","./pdf.js","./storage.js","./style.css","./vendor/pdf-lib-LICENSE.md","./vendor/pdf-lib.js"];
 const entry = new URL('./index.html', self.registration.scope).href;
 const urls = new Set(files.map(path => new URL(path, self.registration.scope).href));

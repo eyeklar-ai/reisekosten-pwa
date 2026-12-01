@@ -1,4 +1,4 @@
-import { LIMITS, emptyProfile, emptyRide, emptyExpense, emptyMeal, newTrip, viennaNow, calculateRide,
+import { LIMITS, emptyProfile, profileForTrip, emptyRide, emptyExpense, emptyMeal, newTrip, viennaNow, calculateRide,
   totals, tripStatus, validateTrip } from './model.js';
 import { getProfile, saveProfile, getTrips, saveTrip, deleteTrip } from './storage.js';
 
@@ -9,7 +9,6 @@ const f = (label, options = {}) => ({ label, ...options });
 const profileFields = {
   firstName: f('Vorname', { max: 80, autocomplete: 'given-name' }),
   lastName: f('Nachname', { max: 80, autocomplete: 'family-name' }),
-  costCenter: f('Kostenstelle', { max: 40 }),
   costCarrier: f('Kostenträger', { max: 40 }),
   email: f('E-Mail-Adresse (optional)', { type: 'email', max: 160, autocomplete: 'email', full: true })
 };
@@ -365,7 +364,7 @@ byId('trip-form').onclick = event => {
 
 byId('use-profile').onclick = event => busy(event.currentTarget, async () => {
   const tripId = trip.id;
-  const latest = (await getProfile()) || emptyProfile();
+  const latest = profileForTrip(await getProfile());
   if (trip?.id !== tripId) return;
   if (!Object.values(latest).some(Boolean)) return showNotice('Unter „Stammdaten“ sind noch keine Angaben gespeichert.', true);
   if (!confirm('Stammdaten für diese Reise mit den aktuellen Angaben ersetzen?')) return;

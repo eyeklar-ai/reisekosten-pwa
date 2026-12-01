@@ -1,5 +1,9 @@
 export const LIMITS = Object.freeze({ rides: 4, expenses: 7, meals: 5 });
-export const emptyProfile = () => ({ firstName: '', lastName: '', email: '', costCenter: '', costCarrier: '' });
+export const emptyProfile = () => ({ firstName: '', lastName: '', email: '', costCarrier: '' });
+export function profileForTrip(profile) {
+  return Object.fromEntries(Object.keys(emptyProfile()).map(key => [key, profile?.[key] ?? '']));
+}
+
 export const emptyRide = () => ({ route: '', vehicle: '', startKm: '', endKm: '', passengers: '', names: '' });
 export const emptyExpense = () => ({ description: '', outOfPocket: '', companyPaid: '' });
 export const emptyMeal = () => ({ day: '', lunch: '', dinner: '' });
@@ -18,7 +22,7 @@ export function newTrip(profile, now = new Date()) {
   return {
     id: crypto.randomUUID(), createdAt: now.toISOString(), updatedAt: now.toISOString(), revision: 0,
     purpose: '', destination: '', startDate: local.date, startTime: local.time, endDate: '', endTime: '',
-    signDate: '', profile: { ...profile }, rides: [emptyRide()], expenses: [], meals: []
+    signDate: '', profile: profileForTrip(profile), rides: [emptyRide()], expenses: [], meals: []
   };
 }
 
@@ -78,7 +82,7 @@ export function validateTrip(trip) {
   const add = (field, message) => issues.push({ field, message });
   for (const [field, label] of Object.entries({
     purpose: 'Reisegrund', destination: 'Reiseziel',
-    'profile.firstName': 'Vorname', 'profile.lastName': 'Nachname', 'profile.costCenter': 'Kostenstelle',
+    'profile.firstName': 'Vorname', 'profile.lastName': 'Nachname',
     'profile.costCarrier': 'Kostenträger'
   })) {
     const value = field.startsWith('profile.') ? trip.profile[field.slice(8)] : trip[field];

@@ -8,7 +8,6 @@ export function pdfPayload(trip) {
   if (issues.length) throw new Error(issues[0].message);
   const fields = {
     'Name Dienstnehmer': [trip.profile.firstName.trim(), trip.profile.lastName.trim()].join(' '),
-    'Kostenstelle': trip.profile.costCenter.trim(),
     'Grund der Reise': trip.purpose.trim(),
     'wohin': trip.destination.trim(),
     'Datum vom': dateAT(trip.startDate),
