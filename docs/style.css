@@ -148,3 +148,8 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
 }
 
 .update { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 14px; margin-bottom: 16px; background: #dceee2; border-radius: 8px }
+
+.trip-tools { display: flex; align-items: center; gap: 4px; }
+.trash-button { width: 44px; min-width: 44px; min-height: 44px; padding: 0; align-items: center; justify-content: center; }
+.trash-button:not([hidden]) { display: inline-flex; }
+@media (max-width: 480px) { .trip-tools { flex-wrap: wrap; justify-content: flex-end; } .trip-row { gap: 6px; } }
