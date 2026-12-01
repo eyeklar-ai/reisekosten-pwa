@@ -237,7 +237,18 @@ function renderList(trips) {
       }
       return downloadPdf(item, pdf);
     };
-    return el('div', { className: 'trip-row' }, open, pdf);
+    const remove = el('button', { type: 'button', className: 'danger trash-button', title: 'Reise löschen' });
+    remove.setAttribute('aria-label', 'Reise löschen: ' + title);
+    remove.append(byId('remove-trip').querySelector('svg').cloneNode(true));
+    remove.onclick = () => {
+      if (!confirm('Diese Reise endgültig löschen?')) return;
+      return busy(remove, async () => {
+        await deleteTrip(item);
+        renderList(await getTrips());
+        showNotice('Reise gelöscht.');
+      });
+    };
+    return el('div', { className: 'trip-row' }, open, el('div', { className: 'trip-tools' }, pdf, remove));
   }));
 }
 
