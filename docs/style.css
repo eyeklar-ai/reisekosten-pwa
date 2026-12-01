@@ -259,3 +259,5 @@ body:has(#home:not([hidden])) .brand::after { content:''; position:absolute; lef
 
 .app-menu[open] { display:flex; flex-direction:column; }
 .app-menu .menu-install { margin-top:auto; padding-top:16px; padding-bottom:env(safe-area-inset-bottom); }
+
+@media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) { .menu-install { display:none !important; } }
