@@ -38,6 +38,9 @@ const collectionFields = {
     }
   }
 };
+const steps = [...document.querySelectorAll('.step-panel')];
+const lastStep = steps.length - 1;
+let stepIndex = 0;
 let trip;
 let savedRevision = 0;
 let savedSnapshot = '';
@@ -108,11 +111,18 @@ function renderRows(key) {
       heading.append(remove);
     }
     const grid = el('div', { className: 'grid' }, ...Object.entries(collection.fields)
+      .filter(([field]) => key !== 'rides' || index > 0 || !['startKm', 'endKm'].includes(field))
       .map(([field, spec]) => control(key + '.' + index + '.' + field, spec, entry[field], 'edit-')));
     const row = el('div', { className: 'item-row' }, heading, grid);
     if (key === 'rides') row.append(el('p', { className: 'ride-summary', id: 'ride-summary-' + index }));
     return row;
   }));
+  if (key === 'rides') {
+    for (const phase of ['start', 'end']) {
+      const field = phase + 'Km';
+      byId(phase + '-mileage').replaceChildren(control('rides.0.' + field, collection.fields[field], rows[0][field], 'edit-'));
+    }
+  }
   document.querySelector('[data-add="' + key + '"]').hidden = rows.length >= LIMITS[key];
   const count = byId(key + '-count');
   if (count) count.textContent = rows.length ? String(rows.length) : '';
@@ -125,6 +135,59 @@ function renderProfileFields(container, values, forTrip, focusField) {
   }));
   if (focusField) byId('edit-profile-firstName').focus();
 }
+
+function renderReview() {
+  const formatDate = value => value ? value.split('-').reverse().join('.') : '';
+  const timeAndMileage = phase => [
+    [formatDate(trip[phase + 'Date']), trip[phase + 'Time']].filter(Boolean).join(' · '),
+    trip.rides[0][phase + 'Km'] && trip.rides[0][phase + 'Km'] + ' km'
+  ].filter(Boolean).join(' · ');
+  const entries = [
+    ['Reisebeginn', timeAndMileage('start')],
+    ['Reiseende', timeAndMileage('end')],
+    ['Reisegrund', trip.purpose],
+    ['Reiseziel', trip.destination],
+    ['Fahrten', trip.rides.map(ride => ride.route.trim()).filter(Boolean).join(' · ')],
+    ['Ergänzungen', [trip.expenses.length && trip.expenses.length + ' ' + (trip.expenses.length === 1 ? 'Ausgabe' : 'Ausgaben'),
+      trip.meals.length && trip.meals.length + ' ' + (trip.meals.length === 1 ? 'Tagesangabe' : 'Tagesangaben')].filter(Boolean).join(' · ')]
+  ];
+  byId('review-list').replaceChildren(...entries.map(([label, value], index) => {
+    const edit = el('button', { type: 'button', className: 'quiet', textContent: 'Ändern' });
+    edit.setAttribute('aria-label', label + ' ändern');
+    edit.onclick = () => showStep(index, true);
+    return el('div', {}, el('dt', { textContent: label }), el('dd', { textContent: value.trim() || '–' }), edit);
+  }));
+}
+
+function showStep(index, moveFocus = false) {
+  stepIndex = Math.min(lastStep, Math.max(0, index));
+  steps.forEach((section, i) => { section.hidden = i !== stepIndex; });
+  byId('step-count').textContent = 'Schritt ' + (stepIndex + 1) + ' von ' + steps.length;
+  const progress = byId('step-progress');
+  progress.max = steps.length;
+  progress.value = stepIndex + 1;
+  byId('step-back').hidden = stepIndex === 0;
+  byId('step-next').hidden = stepIndex === lastStep;
+  byId('step-next').textContent = stepIndex === lastStep - 1 ? 'Zur Prüfung' : 'Weiter';
+  byId('remove-trip').hidden = stepIndex !== lastStep;
+  if (stepIndex === lastStep) renderReview();
+  if (moveFocus) {
+    window.scrollTo(0, 0);
+    steps[stepIndex].querySelector('h2').focus({ preventScroll: true });
+  }
+}
+
+function initialStep() {
+  const invalidSections = new Set(validateTrip(trip).map(({ field }) => {
+    const input = byId('edit-' + field.replaceAll('.', '-'));
+    return input?.closest('[data-step]');
+  }));
+  const first = steps.findIndex(section => invalidSections.has(section));
+  return first === -1 ? lastStep : first;
+}
+
+byId('step-back').onclick = () => showStep(stepIndex - 1, true);
+byId('step-next').onclick = () => showStep(stepIndex + 1, true);
 
 function renderEditor() {
   for (const input of byId('trip-form').querySelectorAll('[data-field]')) {
@@ -141,22 +204,20 @@ function renderEditor() {
   Object.keys(collectionFields).forEach(renderRows);
   clearIssues();
   syncSummary();
+  showStep(initialStep());
   byId('save-state').textContent = 'Lokal gespeichert';
 }
 
 function renderList(trips) {
-  const filter = byId('filter').value;
-  byId('filter-label').hidden = !trips.length;
-  const filtered = trips.filter(trip => filter === 'all' || tripStatus(trip) === filter)
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  if (!filtered.length) {
+  const sorted = [...trips].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  if (!sorted.length) {
     const empty = el('div', { className: 'empty' }, byId('empty-icon').content.cloneNode(true),
-      el('h2', { textContent: trips.length ? 'Keine Reisen in dieser Ansicht' : 'Noch keine Dienstreisen' }),
-      el('p', { textContent: trips.length ? 'Wähle eine andere Anzeige.' : 'Lege deine erste Reise über „Neue Reise“ an.' }));
+      el('h2', { textContent: 'Noch keine Dienstreisen' }),
+      el('p', { textContent: 'Lege deine erste Reise über „Neue Reise“ an.' }));
     byId('trips').replaceChildren(empty);
     return;
   }
-  byId('trips').replaceChildren(...filtered.map(item => {
+  byId('trips').replaceChildren(...sorted.map(item => {
     const status = tripStatus(item);
     const title = item.purpose.trim() || item.destination.trim() || 'Reise ohne Titel';
     const date = item.startDate ? item.startDate.split('-').reverse().join('.') : '';
@@ -212,12 +273,14 @@ function clearIssues() {
 function focusIssue(field) {
   const control = byId('edit-' + field.replaceAll('.', '-'));
   if (!control) return;
+  showStep(steps.indexOf(control.closest('[data-step]')));
   const details = control.closest('details');
   if (details) details.open = true;
   control.focus();
 }
 
 function showIssues(issues) {
+  showStep(lastStep);
   const container = byId('issues');
   const list = el('ul');
   for (const issue of issues) {
@@ -300,18 +363,8 @@ byId('new-trip').onclick = event => busy(event.currentTarget, async () => {
   const draft = newTrip((await getProfile()) || emptyProfile());
   await saveTrip(draft);
   showNotice();
-  byId('filter').value = 'all';
   location.hash = 'reise/' + draft.id;
 });
-
-byId('filter').onchange = async () => {
-  try {
-    const trips = await getTrips();
-    if (!byId('home').hidden) renderList(trips);
-  } catch {
-    showNotice('Die Reisen konnten nicht geladen werden.', true);
-  }
-};
 
 function renderEmployeeName(profile) {
   const { firstName, lastName } = profileForTrip(profile);
@@ -385,6 +438,10 @@ byId('use-profile').onclick = event => busy(event.currentTarget, async () => {
 
 byId('trip-form').onsubmit = event => {
   event.preventDefault();
+  if (stepIndex < lastStep) {
+    showStep(stepIndex + 1, true);
+    return;
+  }
   const issues = validateTrip(trip);
   if (issues.length) return showIssues(issues);
   return busy(event.submitter, async () => {
@@ -516,10 +573,44 @@ addEventListener('appinstalled', () => { byId('install-ready').hidden = true; })
 const appMenu = byId('app-menu');
 const openMenu = byId('open-menu');
 
-openMenu.onclick = () => {
+function showMenu() {
+  if (appMenu.open) return;
   appMenu.showModal();
   openMenu.setAttribute('aria-expanded', 'true');
-};
+}
+
+openMenu.onclick = showMenu;
+
+let menuSwipe;
+document.addEventListener('touchstart', event => {
+  menuSwipe = undefined;
+  if (appMenu.open || !matchMedia('(max-width: 710px)').matches || event.touches.length !== 1 ||
+      event.target.closest('input, select, textarea, button, a, summary, [contenteditable]')) return;
+  const touch = event.touches[0];
+  if (touch.clientX >= 24 && touch.clientX <= 80) {
+    menuSwipe = { id: touch.identifier, x: touch.clientX, y: touch.clientY };
+  }
+}, { passive: true });
+
+document.addEventListener('touchmove', event => {
+  if (!menuSwipe) return;
+  const touch = event.touches[0];
+  if (event.touches.length !== 1 || touch.identifier !== menuSwipe.id ||
+      Math.abs(touch.clientY - menuSwipe.y) > 32) menuSwipe = undefined;
+}, { passive: true });
+
+document.addEventListener('touchend', event => {
+  const start = menuSwipe;
+  menuSwipe = undefined;
+  if (!start) return;
+  const touch = [...event.changedTouches].find(item => item.identifier === start.id);
+  if (!touch) return;
+  const x = touch.clientX - start.x;
+  const y = Math.abs(touch.clientY - start.y);
+  if (x >= 64 && y <= 32 && x > 2 * y) showMenu();
+}, { passive: true });
+
+document.addEventListener('touchcancel', () => { menuSwipe = undefined; }, { passive: true });
 
 byId('close-menu').onclick = () => appMenu.close();
 appMenu.addEventListener('close', () => openMenu.setAttribute('aria-expanded', 'false'));

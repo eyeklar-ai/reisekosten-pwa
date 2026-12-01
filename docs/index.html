@@ -58,13 +58,6 @@
       </div>
       <div class="section-header">
         <h2>Reiseübersicht</h2>
-        <label id="filter-label" hidden>Anzeige
-          <select id="filter">
-            <option value="all">Alle Reisen</option>
-            <option>In Bearbeitung</option>
-            <option>Abgeschlossen</option>
-          </select>
-        </label>
       </div>
       <div id="trips"></div>
     </section>
@@ -76,63 +69,76 @@
         <span class="badge" id="edit-status"></span>
       </div>
       <form id="trip-form" novalidate>
-        <div class="card">
-          <h2>Reisebeginn und Reiseende</h2>
-          <p class="hint">Die Zeiten beziehen sich auf Österreich. Du kannst das Reiseende später ergänzen.</p>
-          <div class="grid phases">
-            <div class="phase">
-              <div class="phase-title"><h3>Reisebeginn</h3><button data-now="start" type="button" class="quiet">Jetzt eintragen</button></div>
-              <div class="grid">
-                <label>Startdatum<input data-field="startDate" type="date"></label>
-                <label>Startzeit<input data-field="startTime" type="time"></label>
-              </div>
-            </div>
-            <div class="phase">
-              <div class="phase-title"><h3>Reiseende</h3><button data-now="end" type="button" class="quiet">Jetzt eintragen</button></div>
-              <div class="grid">
-                <label>Enddatum<input data-field="endDate" type="date"></label>
-                <label>Endzeit<input data-field="endTime" type="time"></label>
-              </div>
-            </div>
-          </div>
+        <div class="step-progress">
+          <span id="step-count"></span>
+          <progress id="step-progress" aria-labelledby="step-count"></progress>
         </div>
 
-        <div class="card">
-          <h2>Fahrten</h2>
+        <section class="card step-panel" data-step="start">
+          <div class="phase-title"><h2 tabindex="-1">Dienstreise starten</h2><button data-now="start" type="button" class="quiet">Jetzt eintragen</button></div>
+          <div class="grid">
+            <label>Startdatum<input data-field="startDate" type="date"></label>
+            <label>Startzeit<input data-field="startTime" type="time"></label>
+          </div>
+          <div id="start-mileage"></div>
+        </section>
+
+        <section class="card step-panel" data-step="end" hidden>
+          <div class="phase-title"><h2 tabindex="-1">Dienstreise beenden</h2><button data-now="end" type="button" class="quiet">Jetzt eintragen</button></div>
+          <div class="grid">
+            <label>Enddatum<input data-field="endDate" type="date"></label>
+            <label>Endzeit<input data-field="endTime" type="time"></label>
+          </div>
+          <div id="end-mileage"></div>
+          <p class="hint">Du kannst das Reiseende auch später ergänzen.</p>
+        </section>
+
+        <section class="card step-panel" data-step="purpose" hidden>
+          <h2 tabindex="-1">Reisegrund</h2>
+          <div class="step-field"><label>Grund der Reise<input data-field="purpose" maxlength="160" placeholder="z. B. Besprechung"></label></div>
+        </section>
+
+        <section class="card step-panel" data-step="destination" hidden>
+          <h2 tabindex="-1">Reiseziel</h2>
+          <div class="step-field"><label>Wohin ging die Reise?<input data-field="destination" maxlength="160" placeholder="z. B. Musterstadt"></label></div>
+        </section>
+
+        <section class="card step-panel" data-step="rides" hidden>
+          <h2 tabindex="-1">Fahrtangaben</h2>
           <div id="rides"></div>
           <button type="button" class="secondary" data-add="rides">Weitere Fahrt hinzufügen</button>
-        </div>
+        </section>
 
-        <div class="card">
-          <h2>Reiseangaben</h2>
-          <div class="grid">
-            <label>Reisegrund<input data-field="purpose" maxlength="160" placeholder="z. B. Besprechung"></label>
-            <label>Reiseziel<input data-field="destination" maxlength="160" placeholder="z. B. Musterstadt"></label>
+        <section class="step-panel" data-step="extras" hidden>
+          <div class="step-heading">
+            <h2 tabindex="-1">Optionale Ergänzungen</h2>
+            <p class="hint">Wenn du keine Ausgaben oder bezahlten Mahlzeiten eintragen musst, geh einfach weiter.</p>
           </div>
-        </div>
+          <details class="card" id="expenses-section">
+            <summary>Ausgaben und Belege <span id="expenses-count" class="count"></span></summary>
+            <div id="expenses"></div>
+            <button type="button" class="secondary" data-add="expenses">Ausgabe hinzufügen</button>
+          </details>
 
-        <details class="card" id="expenses-section">
-          <summary>Ausgaben und Belege <span id="expenses-count" class="count"></span></summary>
-          <div id="expenses"></div>
-          <button type="button" class="secondary" data-add="expenses">Ausgabe hinzufügen</button>
-        </details>
+          <details class="card" id="meals-section">
+            <summary>Tagesgeld und bezahlte Essen <span id="meals-count" class="count"></span></summary>
+            <p class="hint">Trage hier den Tag und gegebenenfalls ein, wer das Essen bezahlt hat.</p>
+            <div id="meals"></div>
+            <button type="button" class="secondary" data-add="meals">Tag hinzufügen</button>
+          </details>
 
-        <details class="card" id="meals-section">
-          <summary>Tagesgeld und bezahlte Essen <span id="meals-count" class="count"></span></summary>
-          <p class="hint">Trage hier den Tag und gegebenenfalls ein, wer das Essen bezahlt hat.</p>
-          <div id="meals"></div>
-          <button type="button" class="secondary" data-add="meals">Tag hinzufügen</button>
-        </details>
+        </section>
 
-        <details class="card" id="profile-section">
-          <summary>Stammdaten dieser Reise</summary>
-          <p class="hint">Diese Angaben gelten für die aktuelle Reise. Die Vorlage für neue Reisen änderst du unter „Stammdaten“.</p>
-          <div class="grid" id="trip-profile"></div>
-          <button type="button" class="secondary" id="use-profile">Aktuelle Stammdaten übernehmen</button>
-        </details>
+        <section class="card step-panel" data-step="review" hidden>
+          <h2 tabindex="-1">Reisedaten prüfen</h2>
+          <dl class="review-list" id="review-list"></dl>
+          <details class="review-profile" id="profile-section">
+            <summary>Stammdaten dieser Reise</summary>
+            <p class="hint">Diese Angaben gelten für die aktuelle Reise. Die Vorlage für neue Reisen änderst du unter „Stammdaten“.</p>
+            <div class="grid" id="trip-profile"></div>
+            <button type="button" class="secondary" id="use-profile">Aktuelle Stammdaten übernehmen</button>
+          </details>
 
-        <div class="card">
-          <h2>Reisedaten prüfen</h2>
           <div class="totals">
             <div><span>Strecke</span><strong id="total-km"></strong></div>
             <div><span>Kilometergeld</span><strong id="total-mileage"></strong></div>
@@ -147,10 +153,14 @@
           <div class="actions">
             <button type="submit" class="secondary">Reise prüfen</button>
             <button type="button" class="primary" id="download-pdf">PDF erstellen</button>
-            <button type="button" id="save-close" class="secondary">Speichern und schließen</button>
           </div>
+        </section>
+        <div class="step-actions">
+          <button type="button" id="step-back" class="secondary">Zurück</button>
+          <button type="button" id="step-next" class="primary">Weiter</button>
+          <button type="button" id="save-close" class="secondary">Speichern und schließen</button>
         </div>
-        <button type="button" id="remove-trip" class="danger">Reise löschen</button>
+        <button type="button" id="remove-trip" class="danger" hidden>Reise löschen</button>
       </form>
     </section>
 
