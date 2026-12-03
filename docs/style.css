@@ -279,3 +279,11 @@ label.has-missing > input, label.has-missing > select { grid-column: 1 / -1 }
   #step-next { grid-column: 2; min-width: 0 }
   .exit-action { justify-self: stretch }
 }
+
+/* Field label accents follow the selected appearance. */
+:root { --form-label: #A6283D }
+:root[data-theme="dark"] { --form-label: #F4CC59 }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]), :root[data-theme="system"] { --form-label: #F4CC59 }
+}
+#trip-form label { color: var(--form-label) }
