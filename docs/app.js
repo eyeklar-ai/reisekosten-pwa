@@ -50,6 +50,7 @@ let installPrompt;
 let saveState = 'saved';
 let transactionBusy = false;
 let storageReady = false;
+let preparedShare;
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -247,6 +248,21 @@ function renderEditor() {
   saveState = 'saved';
 }
 
+function tripTitle(item) {
+  return item.purpose.trim() || item.destination.trim() || 'Reise ohne Titel';
+}
+
+function confirmRemoval(label) {
+  const dialog = byId('remove-dialog');
+  if (dialog.open || transactionBusy) return Promise.resolve(false);
+  byId('remove-title').textContent = label + ' entfernen?';
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'remove'), { once: true });
+  });
+}
+
 function renderList(trips) {
   const sorted = [...trips].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   if (!sorted.length) {
@@ -258,7 +274,7 @@ function renderList(trips) {
   }
   byId('trips').replaceChildren(...sorted.map(item => {
     const status = tripStatus(item);
-    const title = item.purpose.trim() || item.destination.trim() || 'Reise ohne Titel';
+    const title = tripTitle(item);
     const date = item.startDate ? item.startDate.split('-').reverse().join('.') : '';
     const href = '#reise/' + item.id;
     const open = el('a', { className: 'trip-link', href },
@@ -278,13 +294,13 @@ function renderList(trips) {
         location.hash = href;
         return;
       }
-      return downloadPdf(item, pdf);
+      return outputPdf(item, pdf);
     };
     const remove = el('button', { type: 'button', className: 'danger trash-button', title: 'Reise löschen' });
     remove.setAttribute('aria-label', 'Reise löschen: ' + title);
     remove.append(byId('remove-trip').querySelector('svg').cloneNode(true));
-    remove.onclick = () => {
-      if (!confirm('Diese Reise endgültig löschen?')) return;
+    remove.onclick = async () => {
+      if (!await confirmRemoval(title)) return;
       return busy(remove, async () => {
         await deleteTrip(item);
         renderList(await getTrips());
@@ -351,6 +367,8 @@ function showIssues(issues) {
 }
 
 function changed() {
+  preparedShare = undefined;
+  byId('share-feedback').textContent = '';
   delete trip.pdfCreatedAt;
   clearIssues();
   syncSummary();
@@ -381,6 +399,8 @@ async function route() {
       if (link.dataset.view === current) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
+    preparedShare = undefined;
+    byId('share-feedback').textContent = '';
     trip = selected;
     if (view === 'home') renderList(trips);
     if (view === 'profile') renderProfileFields('default-profile', profile || emptyProfile(), false);
@@ -451,7 +471,7 @@ byId('trip-form').oninput = event => {
   changed();
 };
 
-byId('trip-form').onclick = event => {
+byId('trip-form').onclick = async event => {
   const button = event.target.closest('button');
   if (!button) return;
   const { add, remove, index } = button.dataset;
@@ -463,10 +483,14 @@ byId('trip-form').onclick = event => {
     focusIssue(add + '.' + rowIndex + '.' + Object.keys(collectionFields[add].fields)[0]);
   }
   if (remove) {
-    const row = trip[remove][Number(index)];
+    const currentTrip = trip;
+    const rows = currentTrip[remove];
+    const rowIndex = Number(index);
+    const row = rows[rowIndex];
     if (Object.values(row).some(value => value.trim()) &&
-        !confirm(collectionFields[remove].title + ' ' + (Number(index) + 1) + ' entfernen?')) return;
-    trip[remove].splice(Number(index), 1);
+        !await confirmRemoval(collectionFields[remove].title + ' ' + (rowIndex + 1))) return;
+    if (trip !== currentTrip || rows[rowIndex] !== row) return;
+    rows.splice(rowIndex, 1);
     renderRows(remove);
     changed();
     const addButton = document.querySelector('[data-add="' + remove + '"]');
@@ -504,16 +528,44 @@ byId('trip-form').onsubmit = event => {
   });
 };
 
-function downloadPdf(item, button) {
+function outputPdf(item, button, share = false) {
   return busy(button, async () => {
     const isEditor = item === trip;
     const version = JSON.stringify(item);
     const draft = structuredClone(item);
-    const { createTravelPdf, travelPdfFilename } = await import('./pdf.js');
-    const bytes = await createTravelPdf(draft);
+    let file = share && preparedShare?.version === version ? preparedShare.file : undefined;
+    if (!file) {
+      const { createTravelPdf, travelPdfFilename } = await import('./pdf.js');
+      const bytes = await createTravelPdf(draft);
+      file = new File([bytes], travelPdfFilename(draft), { type: 'application/pdf' });
+    }
     if (isEditor ? JSON.stringify(trip) !== version : trip?.id === draft.id) {
       showNotice('Die Reise wurde während der PDF-Erstellung geändert. Bitte erstelle das PDF erneut.', true);
       return;
+    }
+    if (share) {
+      const feedback = byId('share-feedback');
+      const data = { files: [file], title: 'Aktuelle Dienstreise' };
+      if (navigator.canShare && !navigator.canShare(data)) {
+        feedback.textContent = 'Dieser Browser kann keine PDFs direkt teilen. Lade die Datei über „PDF erstellen“ herunter.';
+        return;
+      }
+      preparedShare = { version, file };
+      if (navigator.userActivation?.isActive === false) {
+        feedback.textContent = 'Das PDF ist bereit. Tippe noch einmal auf „PDF teilen“.';
+        return;
+      }
+      try {
+        await navigator.share(data);
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          feedback.textContent = 'Teilen konnte nicht geöffnet werden. Versuch es erneut oder lade das PDF herunter.';
+        }
+        return;
+      }
+      preparedShare = undefined;
+      // The form may have changed while the system share sheet was open.
+      if (JSON.stringify(trip) !== version) return;
     }
     const pdfCreatedAt = new Date().toISOString();
     if (isEditor) {
@@ -528,19 +580,23 @@ function downloadPdf(item, button) {
     } else {
       await saveTrip({ ...draft, pdfCreatedAt });
     }
-    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-    const link = el('a', { href: url, download: travelPdfFilename(draft) });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    showNotice('PDF erstellt.');
+    if (!share) {
+      const url = URL.createObjectURL(file);
+      const link = el('a', { href: url, download: file.name });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    }
+    showNotice(share ? 'PDF zum Teilen übergeben.' : 'PDF erstellt.');
     if (!isEditor && !byId('home').hidden) {
       const updatedTrips = await getTrips();
       if (!byId('home').hidden) renderList(updatedTrips);
     }
     window.scrollTo(0, 0);
-  }, error => 'PDF konnte nicht erstellt werden. ' + error.message);
+  }, error => share
+    ? 'PDF konnte nicht geteilt werden. Versuche es erneut oder lade es über „PDF erstellen“ herunter.'
+    : 'PDF konnte nicht erstellt werden. ' + error.message);
 }
 
 byId('sign-today').onclick = () => {
@@ -550,12 +606,18 @@ byId('sign-today').onclick = () => {
   changed();
 };
 
-byId('download-pdf').onclick = event => {
+function handlePdfAction(event) {
   const issues = validateTrip(trip);
   if (issues.length) return showIssues(issues);
   clearIssues();
-  return downloadPdf(trip, event.currentTarget);
-};
+  showNotice();
+  byId('share-feedback').textContent = '';
+  return outputPdf(trip, event.currentTarget, event.currentTarget.id === 'share-pdf');
+}
+
+byId('download-pdf').onclick = handlePdfAction;
+byId('share-pdf').onclick = handlePdfAction;
+byId('share-pdf').hidden = typeof navigator.share !== 'function';
 
 byId('save-close').onclick = event => busy(event.currentTarget, async () => {
   await queueSave();
@@ -564,11 +626,14 @@ byId('save-close').onclick = event => busy(event.currentTarget, async () => {
 });
 
 byId('guide-trash').append(byId('remove-trip').querySelector('svg').cloneNode(true));
-byId('remove-trip').onclick = event => {
-  if (!confirm('Diese Reise endgültig löschen?')) return;
-  return busy(event.currentTarget, async () => {
+byId('remove-trip').onclick = async event => {
+  const button = event.currentTarget;
+  const item = trip;
+  if (!await confirmRemoval(tripTitle(item)) || trip !== item) return;
+  return busy(button, async () => {
     await saveQueue.catch(() => {});
-    await deleteTrip({ ...trip, revision: savedRevision });
+    if (trip !== item) return;
+    await deleteTrip({ ...item, revision: savedRevision });
     trip = null;
     showNotice('Reise gelöscht.');
     location.hash = 'reisen';

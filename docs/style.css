@@ -296,3 +296,20 @@ label.has-missing > input, label.has-missing > select { grid-column: 1 / -1 }
 .currency-field { position: relative; display: block }
 .currency-field input { padding-inline-start: 2rem }
 .currency-symbol { position: absolute; inset-inline-start: .65rem; inset-block-start: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted); font-size: .95rem }
+
+.remove-dialog {
+  box-sizing: border-box;
+  width: min(420px, calc(100% - 32px));
+  padding: clamp(16px, 5vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.remove-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+.remove-dialog h2 { margin: 0; }
+.remove-dialog .actions { justify-content: flex-end; }
+.remove-dialog .danger { border-color: currentColor; }
+
+#share-feedback:empty { margin: 0; }

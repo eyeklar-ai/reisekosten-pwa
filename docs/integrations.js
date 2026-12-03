@@ -39,7 +39,7 @@ export function pdfPayload(trip) {
     fields['Mittagessen bezahlt durchRow' + (i + 1)] = row.lunch.trim();
     fields['Abendessen bezahlt durchRow' + (i + 1)] = row.dinner.trim();
   });
-  return { fields, costCarrier: trip.profile.costCarrier.trim(), email: trip.profile.email.trim() };
+  return { fields, costCarrier: trip.profile.costCarrier.trim() };
 }
 
 export async function makePdf(trip, renderTemplate) {
