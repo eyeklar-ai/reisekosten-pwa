@@ -38,6 +38,7 @@
     </div>
     <nav class="menu-nav" aria-label="Einstellungen">
       <a href="#profil" data-view="profil">Stammdaten</a>
+      <a href="#anleitung" data-view="anleitung">Anleitung</a>
     </nav>
     <div class="theme-settings">
       <label for="theme-choice">Erscheinungsbild</label>
@@ -69,7 +70,7 @@
     <section id="editor" hidden>
       <a class="back" href="#reisen">Zur Reiseübersicht</a>
       <div class="section-header editor-heading">
-        <div><h1>Reise erfassen</h1><p id="save-state" role="status"></p></div>
+        <h1>Reise erfassen</h1>
         <span class="badge" id="edit-status"></span>
       </div>
       <form id="trip-form" novalidate>
@@ -79,7 +80,7 @@
         </div>
 
         <section class="card step-panel" data-step="start">
-          <div class="phase-title"><h2 tabindex="-1">Dienstreise starten</h2><button data-now="start" type="button" class="quiet">Jetzt eintragen</button></div>
+          <h2 tabindex="-1">Dienstreise starten</h2>
           <div class="grid">
             <label>Startdatum<input data-field="startDate" type="date"></label>
             <label>Startzeit<input data-field="startTime" type="time"></label>
@@ -88,13 +89,12 @@
         </section>
 
         <section class="card step-panel" data-step="end" hidden>
-          <div class="phase-title"><h2 tabindex="-1">Dienstreise beenden</h2><button data-now="end" type="button" class="quiet">Jetzt eintragen</button></div>
+          <h2 tabindex="-1">Dienstreise beenden</h2>
           <div class="grid">
             <label>Enddatum<input data-field="endDate" type="date"></label>
             <label>Endzeit<input data-field="endTime" type="time"></label>
           </div>
           <div id="end-mileage"></div>
-          <p class="hint">Du kannst das Reiseende auch später ergänzen.</p>
         </section>
 
         <section class="card step-panel" data-step="purpose" hidden>
@@ -110,25 +110,24 @@
         <section class="card step-panel" data-step="rides" hidden>
           <h2 tabindex="-1">Fahrtangaben</h2>
           <div id="rides"></div>
-          <button type="button" class="secondary" data-add="rides">Weitere Fahrt hinzufügen</button>
+          <button type="button" class="add-action" data-add="rides">Weitere Fahrt hinzufügen</button>
         </section>
 
         <section class="step-panel" data-step="extras" hidden>
           <div class="step-heading">
             <h2 tabindex="-1">Optionale Ergänzungen</h2>
-            <p class="hint">Wenn du keine Ausgaben oder bezahlten Mahlzeiten eintragen musst, geh einfach weiter.</p>
+            <p class="hint">Falls keine vorhanden, direkt zur Kontrolle der Daten gehen.</p>
           </div>
           <details class="card" id="expenses-section">
             <summary>Ausgaben und Belege <span id="expenses-count" class="count"></span></summary>
             <div id="expenses"></div>
-            <button type="button" class="secondary" data-add="expenses">Ausgabe hinzufügen</button>
+            <button type="button" class="add-action" data-add="expenses">Ausgabe hinzufügen</button>
           </details>
 
           <details class="card" id="meals-section">
             <summary>Tagesgeld und bezahlte Essen <span id="meals-count" class="count"></span></summary>
-            <p class="hint">Trage hier den Tag und gegebenenfalls ein, wer das Essen bezahlt hat.</p>
             <div id="meals"></div>
-            <button type="button" class="secondary" data-add="meals">Tag hinzufügen</button>
+            <button type="button" class="add-action" data-add="meals">Tag hinzufügen</button>
           </details>
 
         </section>
@@ -138,7 +137,6 @@
           <dl class="review-list" id="review-list"></dl>
           <details class="review-profile" id="profile-section">
             <summary>Stammdaten dieser Reise</summary>
-            <p class="hint">Diese Angaben gelten für die aktuelle Reise. Die Vorlage für neue Reisen änderst du unter „Stammdaten“.</p>
             <div class="grid" id="trip-profile"></div>
             <button type="button" class="secondary" id="use-profile">Aktuelle Stammdaten übernehmen</button>
           </details>
@@ -150,19 +148,20 @@
           </div>
           <div class="signature">
             <label>Datum der Einreichung<input type="date" data-field="signDate"></label>
-            <button type="button" class="quiet" id="sign-today">Heutiges Datum eintragen</button>
+            <button type="button" class="quiet" id="sign-today">Heute</button>
           </div>
-          <p class="hint">Die Reiseabrechnung wird im mitgelieferten Originalformular erstellt.</p>
           <div id="issues" hidden></div>
           <div class="actions">
             <button type="submit" class="secondary">Reise prüfen</button>
             <button type="button" class="primary" id="download-pdf">PDF erstellen</button>
           </div>
         </section>
-        <div class="step-actions">
-          <button type="button" id="step-back" class="secondary">Zurück</button>
-          <button type="button" id="step-next" class="primary">Weiter</button>
-          <button type="button" id="save-close" class="secondary">Speichern und schließen</button>
+        <div class="step-actions" id="step-actions">
+          <div class="step-navigation" role="group" aria-label="Schritte">
+            <button type="button" id="step-back" class="secondary">Zurück</button>
+            <button type="button" id="step-next" class="primary">Weiter</button>
+          </div>
+          <button type="button" id="save-close" class="exit-action">Speichern und schließen</button>
         </div>
         <button type="button" id="remove-trip" class="danger trash-button" aria-label="Reise löschen" title="Reise löschen" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button>
       </form>
@@ -170,17 +169,16 @@
 
     <section id="profile" hidden>
       <a class="back" href="#reisen">Zur Reiseübersicht</a>
-      <div class="section-header"><div><h1>Stammdaten</h1><p>Erfasse Name und Kostenträger einmal. Neue Reisen übernehmen diese Angaben automatisch.</p></div></div>
+      <div class="section-header"><div><h1>Stammdaten</h1></div></div>
       <form id="profile-form" class="card">
         <div class="grid" id="default-profile"></div>
-        <p class="hint">Deine Angaben werden in diesem Browser gespeichert.</p>
         <button type="submit" class="primary">Stammdaten speichern</button>
       </form>
     </section>
 
     <section id="install" hidden>
       <a class="back" href="#reisen">Zur Reiseübersicht</a>
-      <div class="section-header"><div><h1>App installieren</h1><p>Starte Dienstreise über ein Symbol auf deinem Gerät.</p></div></div>
+      <div class="section-header"><div><h1>App installieren</h1></div></div>
       <div class="card install">
         <div id="install-ready" hidden><button type="button" id="install-button" class="primary">Dienstreise installieren</button></div>
         <h2>iPhone und iPad</h2>
@@ -188,14 +186,22 @@
         <h2>Android und Computer</h2>
         <p>Wähle im Browsermenü „App installieren“ oder „Zum Startbildschirm hinzufügen“, wenn dein Browser diese Funktion anbietet.</p>
         <h2>Offline nutzen</h2>
-        <p>Öffne die App einmal mit Internetverbindung. Sobald „Offline verfügbar“ angezeigt wird, kannst du sie auch ohne Verbindung neu öffnen.</p>
+        <p>Öffne die App zuerst mit Internetverbindung. Danach kannst du sie auch ohne Verbindung verwenden.</p>
       </div>
     </section>
 
-    <footer>
-      <span>Reisedaten bleiben auf diesem Gerät.</span>
-      <div class="connection" id="connection"><i></i><span>Offline-Status wird geprüft</span></div>
-    </footer>
+    <section id="guide" hidden>
+      <a class="back" href="#reisen">Zur Reiseübersicht</a>
+      <div class="section-header"><h1>Anleitung</h1></div>
+      <ol class="card guide-list">
+        <li>Speichere Name und Kostenträger einmal unter „Stammdaten“. Neue Reisen übernehmen diese Angaben.</li>
+        <li>Tippe auf „Neue Reise“ und erfasse Datum, Uhrzeit und Kilometerstand. Das Reiseende kannst du später eintragen.</li>
+        <li>Mit „Speichern und schließen“ unterbrichst du die Eingabe. Öffne die Reise in der Übersicht, um sie fortzusetzen.</li>
+        <li>Ergänze Grund, Ziel und Fahrtangaben. Ausgaben und bezahlte Mahlzeiten sind optional.</li>
+        <li>Prüfe die Daten. Ein rotes × zeigt eine fehlende Pflichtangabe. Mit „PDF erstellen“ lädst du die Reiserechnung herunter.</li>
+        <li>Reisedaten bleiben auf diesem Gerät. Öffne die App einmal online, um sie danach auch offline nutzen zu können.</li>
+      </ol>
+    </section>
   </main>
   <template id="empty-icon">
     <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">

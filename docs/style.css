@@ -44,9 +44,6 @@ h3 { font-size: 1rem; line-height: 1.35 }
 .menu-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px }
 .menu-nav { display: grid; gap: 5px }
 body:has(.app-menu[open]) { overflow: hidden }
-.connection { display: flex; align-items: center; gap: 7px }
-.connection i { width: 8px; height: 8px; border-radius: 50%; background: #c78821; flex: none }
-.connection[data-ready="true"] i { background: #2f8458 }
 main { width: min(100%, 1120px); padding: 40px clamp(22px, 5vw, 62px); margin-inline: auto; min-width: 0 }
 #notice:empty { display: none }
 #notice { padding: 12px 15px; border-radius: 8px; background: #dceee2; margin-bottom: 16px }
@@ -90,9 +87,10 @@ label { display: grid; gap: 4px; font-size: .9rem; font-weight: 640; min-width: 
 input, select { min-width: 0; width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 7px; border: 1px solid #aebfb4; color: var(--ink); background: #fff; font-size: 1rem }
 input[type=date], input[type=time] { display: block; appearance: none }
 input[aria-invalid=true], select[aria-invalid=true] { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger) }
-.phase-title, .row-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 9px; margin-bottom: 7px }
+.row-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 9px; margin-bottom: 7px }
 .item-row { padding-block: 8px 15px; border-bottom: 1px solid var(--line) }
 .ride-summary { font-size: .91rem; margin-top: 8px; color: var(--green) }
+.ride-summary:empty { display: none }
 summary { cursor: pointer; font-weight: 730; font-size: 1.1rem; min-height: 32px }
 .count { color: var(--muted); margin-left: .35rem; font-size: .85rem }
 details > .grid, details > #expenses, details > #meals { margin-top: 12px }
@@ -107,17 +105,13 @@ details > .grid, details > #expenses, details > #meals { margin-top: 12px }
 #profile-form button { margin-top: 12px }
 .install > * + * { margin-top: 10px }
 .install p + h2 { margin-top: 21px }
-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; margin-top: 28px; color: var(--muted); font-size: .85rem }
-#profile > .back + .section-header, #install > .back + .section-header { margin-top: 8px }
+#profile > .back + .section-header, #install > .back + .section-header, #guide > .back + .section-header { margin-top: 8px }
 .step-progress { display: flex; align-items: center; gap: 12px; margin-block: 0 12px; color: var(--muted); font-size: .88rem; font-weight: 650 }
 .step-progress progress { flex: 1; min-width: 0; height: 7px; accent-color: var(--green) }
 .step-panel h2:focus { outline: none }
-.step-panel .phase-title { margin-bottom: 12px }
 #start-mileage, #end-mileage { max-width: 275px; margin-top: 14px }
 .step-field { max-width: 34rem }
 .step-heading { margin-bottom: 14px }
-.step-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 2px 6px }
-#save-close { margin-inline-start: auto }
 .review-list { margin: 12px 0 }
 .review-list > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding-block: 5px; border-bottom: 1px solid var(--line) }
 .review-list dt { font-weight: 680 }
@@ -137,9 +131,6 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
   .trip-row { padding: 8px 12px }
   .trip-link { grid-template-columns: minmax(0,1fr); justify-items: start; gap: 4px }
   .open-trip { display: none }
-  .step-actions { display: grid; grid-template-columns: 1fr 1fr; padding-bottom: 0 }
-  #step-next { grid-column: 2 }
-  #save-close { grid-column: 1 / -1; margin-inline-start: 0 }
   .step-field { max-width: none }
 }
 @media (max-width: 380px) {
@@ -261,3 +252,32 @@ body:has(#home:not([hidden])) .brand::after { content:''; position:absolute; lef
 .app-menu .menu-install { margin-top:auto; padding-top:16px; padding-bottom:env(safe-area-inset-bottom); }
 
 @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) { .menu-install { display:none !important; } }
+
+.guide-list { padding-inline-start: clamp(36px, 5vw, 48px) }
+.guide-list li + li { margin-top: 12px }
+.guide-list li::marker { color: var(--green); font-weight: 700 }
+
+.step-panel .review-profile summary .missing-mark { margin-inline-start: 7px }
+.missing-mark { color: var(--danger); font-size: 1.05rem; font-weight: 750; line-height: 1 }
+label.has-missing { grid-template-columns: minmax(0, 1fr) auto; align-items: center }
+label.has-missing > .missing-mark { grid-column: 2; grid-row: 1; padding-inline: 3px }
+label.has-missing > input, label.has-missing > select { grid-column: 1 / -1 }
+
+.add-action { border: 1px dashed var(--green); color: var(--green); background: transparent; font-size: .9rem }
+.add-action::before { content: '+'; margin-inline-end: 7px; font-size: 1.2em; line-height: 1 }
+.add-action:hover { background: var(--hover) }
+.step-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 20px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line) }
+.step-navigation { display: flex; gap: 8px }
+#step-next { min-width: 104px }
+.exit-action { justify-self: end; color: var(--muted); background: transparent; border-color: transparent; font-size: .88rem; font-weight: 650; text-decoration: underline; text-underline-offset: .22em }
+.exit-action:hover { background: var(--hover); color: var(--ink) }
+
+@media (max-width: 710px) {
+  .step-actions { grid-template-columns: 1fr; gap: 4px; padding-top: 10px }
+  .step-navigation { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
+  #step-next { grid-column: 2; min-width: 0 }
+  .exit-action { justify-self: center }
+  .step-actions.final-step { grid-template-columns: minmax(0, 1fr) auto; gap: 6px }
+  .step-actions.final-step .step-navigation { display: flex }
+  .step-actions.final-step .exit-action { justify-self: end; padding-inline: 8px }
+}

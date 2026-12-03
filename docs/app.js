@@ -48,7 +48,7 @@ let saveQueue = Promise.resolve();
 let routeRequest = 0;
 let tripToCheck;
 let installPrompt;
-let offlineReady = false;
+let saveState = 'saved';
 let transactionBusy = false;
 let storageReady = false;
 
@@ -84,6 +84,12 @@ function setBadge(node, status) {
 }
 
 function syncSummary() {
+  markRequired(byId('trip-form'));
+  const profileSummary = byId('profile-section').querySelector('summary');
+  const profileMissing = sectionHasMissing(byId('trip-profile'));
+  const profileMark = profileSummary.querySelector('.missing-mark');
+  if (profileMissing && !profileMark) profileSummary.append(missingMark());
+  if (!profileMissing && profileMark) profileMark.remove();
   setBadge(byId('edit-status'), tripStatus(trip));
   const result = totals(trip);
   byId('total-km').textContent = number.format(result.km) + ' km';
@@ -93,7 +99,7 @@ function syncSummary() {
     const calculated = calculateRide(row);
     byId('ride-summary-' + i).textContent = calculated
       ? number.format(calculated.km) + ' km · Kilometergeld ' + money.format(calculated.reimbursementCents / 100)
-      : 'Für die Berechnung bitte Fahrzeug und Kilometerstände ergänzen.';
+      : '';
   }
 }
 
@@ -133,7 +139,35 @@ function renderProfileFields(container, values, forTrip, focusField) {
     const key = forTrip ? 'profile.' + field : field;
     return control(key, spec, values[field], forTrip ? 'edit-' : 'default-');
   }));
+  markRequired(byId(container), !forTrip);
   if (focusField) byId('edit-profile-firstName').focus();
+}
+
+function requiredField(field) {
+  return /^(startDate|startTime|endDate|endTime|purpose|destination|signDate|profile\.(firstName|lastName|costCarrier)|rides\.\d+\.(route|vehicle|startKm|endKm))$/.test(field);
+}
+
+function missingMark() {
+  const marker = el('span', { className: 'missing-mark', textContent: '×' });
+  marker.setAttribute('aria-hidden', 'true');
+  return marker;
+}
+
+function markRequired(container, profile = false) {
+  for (const input of container.querySelectorAll('[data-field]')) {
+    if (!requiredField(profile ? 'profile.' + input.dataset.field : input.dataset.field)) continue;
+    const label = input.closest('label');
+    input.setAttribute('aria-required', 'true');
+    const missing = !input.value.trim();
+    const marker = label.querySelector('.missing-mark');
+    label.classList.toggle('has-missing', missing);
+    if (missing && !marker) label.insertBefore(missingMark(), input);
+    if (!missing && marker) marker.remove();
+  }
+}
+
+function sectionHasMissing(section) {
+  return Boolean(section.querySelector('.has-missing'));
 }
 
 function renderReview() {
@@ -155,7 +189,12 @@ function renderReview() {
     const edit = el('button', { type: 'button', className: 'quiet', textContent: 'Ändern' });
     edit.setAttribute('aria-label', label + ' ändern');
     edit.onclick = () => showStep(index, true);
-    return el('div', {}, el('dt', { textContent: label }), el('dd', { textContent: value.trim() || '–' }), edit);
+    const term = el('dt', { textContent: label });
+    if (index !== lastStep - 1 && sectionHasMissing(steps[index])) {
+      term.append(' ', missingMark());
+      edit.setAttribute('aria-label', label + ' ändern, Pflichtangabe fehlt');
+    }
+    return el('div', {}, term, el('dd', { textContent: value.trim() || '–' }), edit);
   }));
 }
 
@@ -168,9 +207,10 @@ function showStep(index, moveFocus = false) {
   progress.value = stepIndex + 1;
   byId('step-back').hidden = stepIndex === 0;
   byId('step-next').hidden = stepIndex === lastStep;
-  byId('step-next').textContent = stepIndex === lastStep - 1 ? 'Zur Prüfung' : 'Weiter';
+  byId('step-next').textContent = stepIndex === lastStep - 1 ? 'Kontrolle' : 'Weiter';
   byId('remove-trip').hidden = stepIndex !== lastStep;
   if (stepIndex === lastStep) renderReview();
+  byId('step-actions').classList.toggle('final-step', stepIndex === lastStep);
   if (moveFocus) {
     window.scrollTo(0, 0);
     steps[stepIndex].querySelector('h2').focus({ preventScroll: true });
@@ -205,7 +245,7 @@ function renderEditor() {
   clearIssues();
   syncSummary();
   showStep(initialStep());
-  byId('save-state').textContent = 'Lokal gespeichert';
+  saveState = 'saved';
 }
 
 function renderList(trips) {
@@ -259,8 +299,7 @@ function renderList(trips) {
 function queueSave() {
   const payload = structuredClone(trip);
   const snapshot = JSON.stringify(payload);
-  const status = byId('save-state');
-  status.textContent = 'Speichert …';
+  saveState = 'pending';
   saveQueue = saveQueue.catch(() => {}).then(async () => {
     try {
       if (snapshot !== savedSnapshot) {
@@ -269,9 +308,9 @@ function queueSave() {
         savedRevision += 1;
         savedSnapshot = snapshot;
       }
-      status.textContent = 'Lokal gespeichert';
+      saveState = 'saved';
     } catch (error) {
-      status.textContent = 'Speichern fehlgeschlagen';
+      saveState = 'error';
       showNotice('Die Reise konnte nicht gespeichert werden. Prüfe den lokalen Speicher oder ob sie in einem weiteren Fenster geändert wurde.', true);
       throw error;
     }
@@ -326,17 +365,17 @@ async function route() {
   try {
     await saveQueue.catch(() => {});
     if (request !== routeRequest) return;
-    if (trip && byId('save-state').textContent === 'Speichern fehlgeschlagen' && hash !== 'reise/' + trip.id) {
+    if (trip && saveState === 'error' && hash !== 'reise/' + trip.id) {
       history.replaceState(null, '', '#reise/' + trip.id);
       return;
     }
     const [trips, profile] = await Promise.all([getTrips(), hash === 'profil' ? getProfile() : undefined]);
     if (request !== routeRequest) return;
     const selected = hash.startsWith('reise/') ? trips.find(item => item.id === hash.slice(6)) : null;
-    const view = selected ? 'editor' : ({ profil: 'profile', installation: 'install' })[hash] || 'home';
-    for (const id of ['home', 'editor', 'profile', 'install']) byId(id).hidden = id !== view;
+    const view = selected ? 'editor' : ({ profil: 'profile', installation: 'install', anleitung: 'guide' })[hash] || 'home';
+    for (const id of ['home', 'editor', 'profile', 'install', 'guide']) byId(id).hidden = id !== view;
     for (const link of document.querySelectorAll('nav a')) {
-      const current = ({ home: 'reisen', editor: 'reisen', profile: 'profil', install: 'installation' })[view];
+      const current = ({ home: 'reisen', editor: 'reisen', profile: 'profil', install: 'installation', guide: 'anleitung' })[view];
       if (link.dataset.view === current) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
@@ -387,6 +426,8 @@ function renderEmployeeName(profile) {
   byId('brand-subtitle').textContent = name || 'Reisekosten';
 }
 
+byId('profile-form').oninput = event => markRequired(event.currentTarget, true);
+
 byId('profile-form').onsubmit = event => {
   event.preventDefault();
   const values = Object.fromEntries([...event.currentTarget.querySelectorAll('[data-field]')]
@@ -413,14 +454,7 @@ byId('trip-form').oninput = event => {
 byId('trip-form').onclick = event => {
   const button = event.target.closest('button');
   if (!button) return;
-  const { add, remove, index, now } = button.dataset;
-  if (now) {
-    const current = viennaNow();
-    if (trip[now + 'Date'] === current.date && trip[now + 'Time'] === current.time) return;
-    trip[now + 'Date'] = byId('edit-' + now + 'Date').value = current.date;
-    trip[now + 'Time'] = byId('edit-' + now + 'Time').value = current.time;
-    changed();
-  }
+  const { add, remove, index } = button.dataset;
   if (add && trip[add].length < LIMITS[add]) {
     const rowIndex = trip[add].length;
     trip[add].push(collectionFields[add].empty());
@@ -525,7 +559,7 @@ byId('download-pdf').onclick = event => {
 
 byId('save-close').onclick = event => busy(event.currentTarget, async () => {
   await queueSave();
-  showNotice('Reise gespeichert.');
+  showNotice();
   location.hash = 'reisen';
 });
 
@@ -540,25 +574,15 @@ byId('remove-trip').onclick = event => {
   });
 };
 
-function connection() {
-  const node = byId('connection');
-  const status = offlineReady ? (navigator.onLine ? 'Offline verfügbar' : 'Offline') : 'Offline-Cache fehlt';
-  node.dataset.ready = offlineReady;
-  node.querySelector('span').textContent = status;
-}
-addEventListener('online', connection);
-addEventListener('offline', connection);
 if ('serviceWorker' in navigator) {
-  const ready = () => { offlineReady = Boolean(navigator.serviceWorker.controller); connection(); };
   let controller = navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     const next = navigator.serviceWorker.controller;
     if (controller && next && next !== controller) byId('available-update').hidden = false;
     controller = next;
-    ready();
   });
   const registration = navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
-  registration.then(ready).catch(connection);
+  void registration.catch(() => {});
   const checkForUpdate = () => {
     if (navigator.onLine && document.visibilityState === 'visible') {
       void registration.then(worker => worker.update()).catch(() => {});
@@ -566,7 +590,7 @@ if ('serviceWorker' in navigator) {
   };
   addEventListener('online', checkForUpdate);
   document.addEventListener('visibilitychange', checkForUpdate);
-} else connection();
+}
 
 byId('reload-app').onclick = () => {
   if (transactionBusy) return;
