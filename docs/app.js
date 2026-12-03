@@ -2,6 +2,20 @@ import { LIMITS, emptyProfile, profileForTrip, emptyRide, emptyExpense, emptyMea
   totals, tripStatus, validateTrip } from './model.js';
 import { getProfile, saveProfile, getTrips, saveTrip, deleteTrip } from './storage.js';
 
+// Fixed seasonal dates use Vienna time, independent of the device's time zone.
+function updateSeasonalMotif() {
+  const month = Number(viennaNow().date.slice(5, 7));
+  const season = ['winter', 'fruehling', 'sommer', 'herbst'][Math.floor(month % 12 / 3)];
+  if (document.documentElement.dataset.season !== season) {
+    document.documentElement.dataset.season = season;
+  }
+}
+
+updateSeasonalMotif();
+addEventListener('pageshow', updateSeasonalMotif);
+document.addEventListener('visibilitychange', updateSeasonalMotif);
+setInterval(updateSeasonalMotif, 60_000);
+
 const byId = id => document.getElementById(id);
 const money = new Intl.NumberFormat('de-AT', { style: 'currency', currency: 'EUR' });
 const number = new Intl.NumberFormat('de-AT');

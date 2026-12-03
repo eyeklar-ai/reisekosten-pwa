@@ -226,7 +226,10 @@ body:has(#home:not([hidden])) .brand > img:first-child,body:has(#home:not([hidde
 body:has(#home:not([hidden])) .brand .company-logo { display:block; width:150px; height:48px; object-fit:contain; object-position:left center; border:0; border-radius:0; background:transparent; }
 body:has(#home:not([hidden])) .masthead { background:#21143e; }
 #home .hero { min-height:200px; border-radius:0 0 20px 20px; }
-#home .hero::before { background-image:linear-gradient(90deg,#21143e55,transparent 75%),url("./strassenmotiv-sommer.webp"); background-position:center; background-size:cover; }
+#home .hero::before { background-image:linear-gradient(90deg,#21143e55,transparent 75%),var(--road-motif, url("./strassenmotiv-sommer.webp")); background-position:center; background-size:cover; }
+:root[data-season="winter"] #home { --road-motif: url("./strassenmotiv-winter.webp"); }
+:root[data-season="fruehling"] #home { --road-motif: url("./strassenmotiv-fruehling.webp"); }
+:root[data-season="herbst"] #home { --road-motif: url("./strassenmotiv-herbst.webp"); }
 #home .hero h1 { color:white; font-size:clamp(2rem,7vw,3rem); }
 #home .hero h1 span { margin:5px 0 0; color:white; font-size:.55em; }
 @media(max-width:710px) { #home .hero { min-height:185px; } }

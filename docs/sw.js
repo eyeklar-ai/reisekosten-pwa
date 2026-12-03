@@ -1,6 +1,6 @@
 const prefix = 'reisekosten:' + self.registration.scope + ':';
-const cacheName = prefix + 'deferred:921356c8f099ec30';
-const files = ["./Lexend%5Bwght%5D.ttf","./Education_Group_Bildungsagentur_Logo_RGB-e1748437048500.png","./strassenmotiv-sommer.webp","./app.js","./form-fields.js","./forms/reiseabrechnung.pdf","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./index.html","./integrations.js","./manifest.webmanifest","./model.js","./pdf.js","./storage.js","./style.css","./vendor/pdf-lib-LICENSE.md","./vendor/pdf-lib.js"];
+const cacheName = prefix + 'deferred:084030d2a0f351d9';
+const files = ["./Lexend%5Bwght%5D.ttf","./Education_Group_Bildungsagentur_Logo_RGB-e1748437048500.png","./strassenmotiv-sommer.webp","./strassenmotiv-winter.webp","./strassenmotiv-fruehling.webp","./strassenmotiv-herbst.webp","./app.js","./form-fields.js","./forms/reiseabrechnung.pdf","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./index.html","./integrations.js","./manifest.webmanifest","./model.js","./pdf.js","./storage.js","./style.css","./vendor/pdf-lib-LICENSE.md","./vendor/pdf-lib.js"];
 const entry = new URL('./index.html', self.registration.scope).href;
 const urls = new Set(files.map(path => new URL(path, self.registration.scope).href));
 
