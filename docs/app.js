@@ -9,8 +9,7 @@ const f = (label, options = {}) => ({ label, ...options });
 const profileFields = {
   firstName: f('Vorname', { max: 80, autocomplete: 'given-name' }),
   lastName: f('Nachname', { max: 80, autocomplete: 'family-name' }),
-  costCarrier: f('Kostenträger', { max: 40 }),
-  email: f('E-Mail-Adresse (optional)', { type: 'email', max: 160, autocomplete: 'email', full: true })
+  costCarrier: f('Kostenträger', { max: 40 })
 };
 const collectionFields = {
   rides: {

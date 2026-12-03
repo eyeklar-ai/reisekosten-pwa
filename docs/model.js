@@ -1,5 +1,5 @@
 export const LIMITS = Object.freeze({ rides: 4, expenses: 7, meals: 5 });
-export const emptyProfile = () => ({ firstName: '', lastName: '', email: '', costCarrier: '' });
+export const emptyProfile = () => ({ firstName: '', lastName: '', costCarrier: '' });
 export function profileForTrip(profile) {
   return Object.fromEntries(Object.keys(emptyProfile()).map(key => [key, profile?.[key] ?? '']));
 }
@@ -86,9 +86,6 @@ export function validateTrip(trip) {
   })) {
     const value = field.startsWith('profile.') ? trip.profile[field.slice(8)] : trip[field];
     if (!value.trim()) add(field, label + ' fehlt.');
-  }
-  if (trip.profile.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trip.profile.email.trim())) {
-    add('profile.email', 'E-Mail-Adresse ist ungültig.');
   }
   for (const [field, label] of Object.entries({ start: 'Reisebeginn', end: 'Reiseende' })) {
     if (!validDate(trip[field + 'Date'])) add(field + 'Date', label + ' braucht ein gültiges Datum.');
