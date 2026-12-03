@@ -51,6 +51,7 @@ let saveState = 'saved';
 let transactionBusy = false;
 let storageReady = false;
 let preparedShare;
+const canOpenShareMenu = typeof navigator.share === 'function';
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -288,14 +289,22 @@ function renderList(trips) {
     const statusIcon = open.querySelector('.badge');
     statusIcon.title = status;
     statusIcon.setAttribute('aria-label', status);
-    pdf.onclick = () => {
+    const feedback = el('p', { className: 'trip-share-feedback', role: 'status' });
+    const share = el('button', {
+      type: 'button', className: 'secondary trip-share', title: 'PDF teilen', hidden: !canOpenShareMenu
+    }, byId('guide-share').querySelector('svg').cloneNode(true));
+    share.setAttribute('aria-label', 'PDF teilen für ' + title);
+    const exportTrip = (button, shareFeedback) => {
       if (validateTrip(item).length) {
         tripToCheck = item.id;
         location.hash = href;
         return;
       }
-      return outputPdf(item, pdf);
+      feedback.textContent = '';
+      return outputPdf(item, button, shareFeedback);
     };
+    pdf.onclick = () => exportTrip(pdf);
+    share.onclick = () => exportTrip(share, feedback);
     const remove = el('button', { type: 'button', className: 'danger trash-button', title: 'Reise löschen' });
     remove.setAttribute('aria-label', 'Reise löschen: ' + title);
     remove.append(byId('remove-trip').querySelector('svg').cloneNode(true));
@@ -307,7 +316,8 @@ function renderList(trips) {
         showNotice('Reise gelöscht.');
       });
     };
-    return el('div', { className: 'trip-row' }, open, el('div', { className: 'trip-tools' }, pdf, remove));
+    return el('div', { className: 'trip-row' }, open,
+      el('div', { className: 'trip-tools' }, pdf, share, remove), feedback);
   }));
 }
 
@@ -528,23 +538,24 @@ byId('trip-form').onsubmit = event => {
   });
 };
 
-function outputPdf(item, button, share = false) {
+function outputPdf(item, button, feedback) {
+  const share = Boolean(feedback);
   return busy(button, async () => {
     const isEditor = item === trip;
     const version = JSON.stringify(item);
     const draft = structuredClone(item);
+    const hasChanged = () => isEditor ? JSON.stringify(trip) !== version : trip?.id === draft.id;
     let file = share && preparedShare?.version === version ? preparedShare.file : undefined;
     if (!file) {
       const { createTravelPdf, travelPdfFilename } = await import('./pdf.js');
       const bytes = await createTravelPdf(draft);
       file = new File([bytes], travelPdfFilename(draft), { type: 'application/pdf' });
     }
-    if (isEditor ? JSON.stringify(trip) !== version : trip?.id === draft.id) {
+    if (hasChanged()) {
       showNotice('Die Reise wurde während der PDF-Erstellung geändert. Bitte erstelle das PDF erneut.', true);
       return;
     }
     if (share) {
-      const feedback = byId('share-feedback');
       const data = { files: [file], title: 'Aktuelle Dienstreise' };
       if (navigator.canShare && !navigator.canShare(data)) {
         feedback.textContent = 'Dieser Browser kann keine PDFs direkt teilen. Lade die Datei über „PDF erstellen“ herunter.';
@@ -565,7 +576,7 @@ function outputPdf(item, button, share = false) {
       }
       preparedShare = undefined;
       // The form may have changed while the system share sheet was open.
-      if (JSON.stringify(trip) !== version) return;
+      if (hasChanged()) return;
     }
     const pdfCreatedAt = new Date().toISOString();
     if (isEditor) {
@@ -611,13 +622,14 @@ function handlePdfAction(event) {
   if (issues.length) return showIssues(issues);
   clearIssues();
   showNotice();
-  byId('share-feedback').textContent = '';
-  return outputPdf(trip, event.currentTarget, event.currentTarget.id === 'share-pdf');
+  const feedback = byId('share-feedback');
+  feedback.textContent = '';
+  return outputPdf(trip, event.currentTarget, event.currentTarget.id === 'share-pdf' ? feedback : undefined);
 }
 
 byId('download-pdf').onclick = handlePdfAction;
 byId('share-pdf').onclick = handlePdfAction;
-byId('share-pdf').hidden = typeof navigator.share !== 'function';
+byId('share-pdf').hidden = !canOpenShareMenu;
 
 byId('save-close').onclick = event => busy(event.currentTarget, async () => {
   await queueSave();

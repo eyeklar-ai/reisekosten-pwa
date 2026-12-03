@@ -201,7 +201,7 @@ input::placeholder { color:var(--muted) }
 :is(.trip-link, .guide-list) .badge[data-state="Abgeschlossen"]::before { content:'✓'; }
 :is(.trip-link, .guide-list) .badge[data-state="In Bearbeitung"]::before { content:'◷'; }
 .trip-tools { flex-wrap:nowrap; border:0; padding:0; gap:0; }
-.trip-pdf { width:44px; min-width:44px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-color:transparent; background:transparent; }
+.trip-pdf, .trip-share { width:44px; min-width:44px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-color:transparent; background:transparent; }
 .hero { position:relative; isolation:isolate; overflow:hidden; padding:24px 18px; border-radius:20px; color:#fff; background:linear-gradient(115deg,#17132e 0%,#302070 48%,#286b79 100%); }
 .hero::before { content:''; position:absolute; inset:0; z-index:-1; opacity:.8; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 260'%3E%3Cpath d='M-50 260 Q240 40 410 120 T850 20' fill='none' stroke='%235DBFD0' stroke-opacity='.35' stroke-width='48'/%3E%3Cpath d='M-50 260 Q240 40 410 120 T850 20' fill='none' stroke='%23ffffff' stroke-opacity='.55' stroke-width='2' stroke-dasharray='12 14'/%3E%3Ccircle cx='680' cy='30' r='140' fill='%235DBFD0' fill-opacity='.12'/%3E%3C/svg%3E"); background-size:cover; background-position:center; }
 .hero button { background:#5DBFD0; color:#12111B; }
@@ -260,7 +260,7 @@ body:has(#home:not([hidden])) .brand::after { content:''; position:absolute; lef
 .guide-list li::marker { color: var(--green); font-weight: 700 }
 .guide-icon { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
 .guide-list .badge { display: inline-grid; }
-#guide-pdf { color: var(--green); }
+#guide-pdf, #guide-share { color: var(--green); }
 .guide-icon svg { width: 22px; height: 22px; }
 
 .step-panel .review-profile summary .missing-mark { margin-inline-start: 7px }
@@ -313,3 +313,5 @@ label.has-missing > input, label.has-missing > select { grid-column: 1 / -1 }
 .remove-dialog .danger { border-color: currentColor; }
 
 #share-feedback:empty { margin: 0; }
+.trip-share-feedback { grid-column: 1 / -1; margin: 0; font-size: .9rem; }
+.trip-share-feedback:empty { display: none; }
