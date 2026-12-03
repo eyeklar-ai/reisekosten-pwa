@@ -26,8 +26,8 @@ const collectionFields = {
   expenses: {
     title: 'Ausgabe', empty: emptyExpense, fields: {
       description: f('Art der Ausgabe', { max: 160, full: true }),
-      outOfPocket: f('Selbst bezahlt (€)', { mode: 'decimal', max: 11, placeholder: '0,00' }),
-      companyPaid: f('Firmenkreditkarte / Rechnung (€)', { mode: 'decimal', max: 11, placeholder: '0,00' })
+      outOfPocket: f('Selbst bezahlt', { mode: 'decimal', max: 11, placeholder: '0,00', currency: true }),
+      companyPaid: f('Firmenkreditkarte/Rechnung', { mode: 'decimal', max: 11, placeholder: '0,00', currency: true })
     }
   },
   meals: {
@@ -69,7 +69,14 @@ function control(key, spec, value, prefix) {
   if (spec.placeholder) input.placeholder = spec.placeholder;
   input.dataset.field = key;
   input.value = value || '';
-  return el('label', { className: spec.full ? 'full' : '' }, spec.label, input);
+  let field = input;
+  if (spec.currency) {
+    input.setAttribute('aria-label', spec.label + ' in Euro');
+    const symbol = el('span', { className: 'currency-symbol', textContent: '€' });
+    symbol.setAttribute('aria-hidden', 'true');
+    field = el('span', { className: 'currency-field' }, symbol, input);
+  }
+  return el('label', { className: spec.full ? 'full' : '' }, spec.label, field);
 }
 
 function showNotice(message = '', error = false) {
