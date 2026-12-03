@@ -19,7 +19,7 @@ const collectionFields = {
       passengers: f('Anzahl Mitfahrer', { mode: 'numeric', max: 2, placeholder: '0' }),
       startKm: f('Kilometerstand bei Start', { mode: 'numeric', max: 8 }),
       endKm: f('Kilometerstand am Ende', { mode: 'numeric', max: 8 }),
-      names: f('Namen der Mitfahrer (optional)', { max: 160, full: true })
+      names: f('Namen der Mitfahrer (optional)', { max: 160, full: true, autocapitalize: 'characters' })
     }
   },
   expenses: {
@@ -67,6 +67,10 @@ function control(key, spec, value, prefix) {
   if (spec.max) input.maxLength = spec.max;
   if (spec.mode) input.inputMode = spec.mode;
   if (spec.autocomplete) input.autocomplete = spec.autocomplete;
+  if (spec.autocapitalize) {
+    input.autocapitalize = spec.autocapitalize;
+    input.spellcheck = false;
+  }
   if (spec.placeholder) input.placeholder = spec.placeholder;
   input.dataset.field = key;
   input.value = value || '';
@@ -470,16 +474,35 @@ byId('profile-form').onsubmit = event => {
   });
 };
 
-byId('trip-form').oninput = event => {
-  const field = event.target.dataset.field;
-  if (!field) return;
+function passengerInitials(value) {
+  return value.toUpperCase().replace(/[^\p{L}\p{M}, ]/gu, '');
+}
+
+function updateTripInput(event) {
+  const input = event.target;
+  const field = input.dataset.field;
+  if (!field || event.isComposing) return;
   const [key, index, property] = field.split('.');
   const target = property ? trip[key][index] : index ? trip[key] : trip;
   const name = property || index || key;
-  if (target[name] === event.target.value) return;
-  target[name] = event.target.value;
+  if (key === 'rides' && name === 'names') {
+    const value = input.value;
+    const uppercase = passengerInitials(value).slice(0, input.maxLength);
+    if (value !== uppercase) {
+      const start = passengerInitials(value.slice(0, input.selectionStart)).length;
+      const end = passengerInitials(value.slice(0, input.selectionEnd)).length;
+      const direction = input.selectionDirection;
+      input.value = uppercase;
+      input.setSelectionRange(start, end, direction);
+    }
+  }
+  if (target[name] === input.value) return;
+  target[name] = input.value;
   changed();
-};
+}
+
+byId('trip-form').oninput = updateTripInput;
+byId('trip-form').addEventListener('compositionend', updateTripInput);
 
 byId('trip-form').onclick = async event => {
   const button = event.target.closest('button');
@@ -653,27 +676,79 @@ byId('remove-trip').onclick = async event => {
 };
 
 if ('serviceWorker' in navigator) {
+  const updateBanner = byId('available-update');
+  const reloadButton = byId('reload-app');
   let controller = navigator.serviceWorker.controller;
+  let registration;
+  let reloading = false;
+
+  function showWaitingUpdate() {
+    if (registration?.waiting && navigator.serviceWorker.controller) {
+      updateBanner.hidden = false;
+    }
+  }
+
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     const next = navigator.serviceWorker.controller;
-    if (controller && next && next !== controller) byId('available-update').hidden = false;
-    controller = next;
-  });
-  const registration = navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
-  void registration.catch(() => {});
-  const checkForUpdate = () => {
-    if (navigator.onLine && document.visibilityState === 'visible') {
-      void registration.then(worker => worker.update()).catch(() => {});
+    if (reloading && next && next !== controller) {
+      void saveQueue.then(() => location.reload()).catch(() => {
+        reloading = false;
+        updateBanner.hidden = false;
+      });
+    } else if (controller && next && next !== controller) {
+      updateBanner.hidden = false;
     }
-  };
-  addEventListener('online', checkForUpdate);
-  document.addEventListener('visibilitychange', checkForUpdate);
-}
+    controller = next;
+    showWaitingUpdate();
+  });
 
-byId('reload-app').onclick = () => {
-  if (transactionBusy) return;
-  void saveQueue.then(() => location.reload()).catch(() => {});
-};
+  function watchInstallation(worker) {
+    worker?.addEventListener('statechange', showWaitingUpdate);
+    showWaitingUpdate();
+  }
+
+  const registrationReady = navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+    .then(registered => {
+      registration = registered;
+      registration.addEventListener('updatefound', () => watchInstallation(registration.installing));
+      watchInstallation(registration.installing);
+      return registration;
+    });
+
+  void registrationReady.catch(() => {});
+
+  function checkForUpdate() {
+    if (!navigator.onLine || document.visibilityState !== 'visible') return;
+    void registrationReady.then(async registered => {
+      showWaitingUpdate();
+      await registered.update();
+      showWaitingUpdate();
+    }).catch(() => {});
+  }
+
+  checkForUpdate();
+  addEventListener('online', checkForUpdate);
+  addEventListener('pageshow', checkForUpdate);
+  document.addEventListener('visibilitychange', checkForUpdate);
+
+  reloadButton.onclick = () => busy(reloadButton, async () => {
+    if (reloading) return;
+    await saveQueue;
+    const waiting = registration?.waiting;
+    if (!waiting) {
+      location.reload();
+      return;
+    }
+
+    reloading = true;
+    try {
+      waiting.postMessage({ type: 'ACTIVATE_UPDATE' });
+    } catch (error) {
+      reloading = false;
+      throw error;
+    }
+  });
+}
 
 addEventListener('beforeinstallprompt', event => {
   event.preventDefault();

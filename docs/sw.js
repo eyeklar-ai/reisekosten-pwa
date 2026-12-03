@@ -1,5 +1,5 @@
 const prefix = 'reisekosten:' + self.registration.scope + ':';
-const cacheName = prefix + '0e68a3c85241a796';
+const cacheName = prefix + 'deferred:8c9bc84d3020bdcd';
 const files = ["./Lexend%5Bwght%5D.ttf","./Education_Group_Bildungsagentur_Logo_RGB-e1748437048500.png","./file_00000000658482109247da47c964348c.png","./app.js","./form-fields.js","./forms/reiseabrechnung.pdf","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./index.html","./integrations.js","./manifest.webmanifest","./model.js","./pdf.js","./storage.js","./style.css","./vendor/pdf-lib-LICENSE.md","./vendor/pdf-lib.js"];
 const entry = new URL('./index.html', self.registration.scope).href;
 const urls = new Set(files.map(path => new URL(path, self.registration.scope).href));
@@ -8,8 +8,19 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
     await cache.addAll(files.map(path => new Request(path, { cache: 'reload' })));
-    await self.skipWaiting();
+    // Older pages can display controllerchange, but cannot activate a waiting worker.
+    const names = await caches.keys();
+    if (self.registration.active && names.some(name =>
+      name.startsWith(prefix) && !name.startsWith(prefix + 'deferred:'))) {
+      await self.skipWaiting();
+    }
   })());
+});
+
+self.addEventListener('message', event => {
+  if (event.data?.type === 'ACTIVATE_UPDATE') {
+    event.waitUntil(self.skipWaiting());
+  }
 });
 
 self.addEventListener('activate', event => {
