@@ -84,12 +84,7 @@ function setBadge(node, status) {
 }
 
 function syncSummary() {
-  markRequired(byId('trip-form'));
-  const profileSummary = byId('profile-section').querySelector('summary');
-  const profileMissing = sectionHasMissing(byId('trip-profile'));
-  const profileMark = profileSummary.querySelector('.missing-mark');
-  if (profileMissing && !profileMark) profileSummary.append(missingMark());
-  if (!profileMissing && profileMark) profileMark.remove();
+  if (!steps[lastStep].hidden) renderReview();
   setBadge(byId('edit-status'), tripStatus(trip));
   const result = totals(trip);
   byId('total-km').textContent = number.format(result.km) + ' km';
@@ -139,7 +134,6 @@ function renderProfileFields(container, values, forTrip, focusField) {
     const key = forTrip ? 'profile.' + field : field;
     return control(key, spec, values[field], forTrip ? 'edit-' : 'default-');
   }));
-  markRequired(byId(container), !forTrip);
   if (focusField) byId('edit-profile-firstName').focus();
 }
 
@@ -153,24 +147,24 @@ function missingMark() {
   return marker;
 }
 
-function markRequired(container, profile = false) {
-  for (const input of container.querySelectorAll('[data-field]')) {
-    if (!requiredField(profile ? 'profile.' + input.dataset.field : input.dataset.field)) continue;
-    const label = input.closest('label');
-    input.setAttribute('aria-required', 'true');
-    const missing = !input.value.trim();
-    const marker = label.querySelector('.missing-mark');
-    label.classList.toggle('has-missing', missing);
-    if (missing && !marker) label.insertBefore(missingMark(), input);
-    if (!missing && marker) marker.remove();
-  }
-}
-
-function sectionHasMissing(section) {
-  return Boolean(section.querySelector('.has-missing'));
+function toggleMissingMark(target, missing, before = null) {
+  const marker = target.querySelector('.missing-mark');
+  if (missing && !marker) target.insertBefore(missingMark(), before);
+  if (!missing && marker) marker.remove();
 }
 
 function renderReview() {
+  const missing = validateTrip(trip).map(({ field }) => field).filter(field => {
+    const input = byId('edit-' + field.replaceAll('.', '-'));
+    return requiredField(field) && input && !input.value.trim();
+  });
+  const missingSections = new Set(missing.map(field => byId('edit-' + field.replaceAll('.', '-')).closest('[data-step]')));
+  const profileSummary = byId('profile-section').querySelector('summary');
+  toggleMissingMark(profileSummary, missing.some(field => field.startsWith('profile.')));
+  const signature = byId('edit-signDate');
+  const signatureLabel = signature.closest('label');
+  signatureLabel.classList.toggle('has-missing', missing.includes('signDate'));
+  toggleMissingMark(signatureLabel, missing.includes('signDate'), signature);
   const formatDate = value => value ? value.split('-').reverse().join('.') : '';
   const timeAndMileage = phase => [
     [formatDate(trip[phase + 'Date']), trip[phase + 'Time']].filter(Boolean).join(' · '),
@@ -190,7 +184,7 @@ function renderReview() {
     edit.setAttribute('aria-label', label + ' ändern');
     edit.onclick = () => showStep(index, true);
     const term = el('dt', { textContent: label });
-    if (index !== lastStep - 1 && sectionHasMissing(steps[index])) {
+    if (missingSections.has(steps[index])) {
       term.append(' ', missingMark());
       edit.setAttribute('aria-label', label + ' ändern, Pflichtangabe fehlt');
     }
@@ -210,7 +204,6 @@ function showStep(index, moveFocus = false) {
   byId('step-next').textContent = stepIndex === lastStep - 1 ? 'Kontrolle' : 'Weiter';
   byId('remove-trip').hidden = stepIndex !== lastStep;
   if (stepIndex === lastStep) renderReview();
-  byId('step-actions').classList.toggle('final-step', stepIndex === lastStep);
   if (moveFocus) {
     window.scrollTo(0, 0);
     steps[stepIndex].querySelector('h2').focus({ preventScroll: true });
@@ -374,6 +367,9 @@ async function route() {
     const selected = hash.startsWith('reise/') ? trips.find(item => item.id === hash.slice(6)) : null;
     const view = selected ? 'editor' : ({ profil: 'profile', installation: 'install', anleitung: 'guide' })[hash] || 'home';
     for (const id of ['home', 'editor', 'profile', 'install', 'guide']) byId(id).hidden = id !== view;
+    const feedbackSlot = byId(view === 'home' ? 'home-feedback' : 'page-feedback');
+    const feedback = byId('app-feedback');
+    if (feedback.parentElement !== feedbackSlot) feedbackSlot.append(feedback);
     for (const link of document.querySelectorAll('nav a')) {
       const current = ({ home: 'reisen', editor: 'reisen', profile: 'profil', install: 'installation', guide: 'anleitung' })[view];
       if (link.dataset.view === current) link.setAttribute('aria-current', 'page');
@@ -425,8 +421,6 @@ function renderEmployeeName(profile) {
   const name = [firstName.trim(), lastName.trim()].filter(Boolean).join(' ');
   byId('brand-subtitle').textContent = name || 'Reisekosten';
 }
-
-byId('profile-form').oninput = event => markRequired(event.currentTarget, true);
 
 byId('profile-form').onsubmit = event => {
   event.preventDefault();

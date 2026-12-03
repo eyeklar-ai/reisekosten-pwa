@@ -138,7 +138,9 @@ details > .grid, details > #expenses, details > #meals { margin-top: 12px }
   .actions button { width: 100% }
 }
 
-.update { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 14px; margin-bottom: 16px; background: #dceee2; border-radius: 8px }
+.update { display: flex; justify-content: flex-end; margin-bottom: 12px }
+.update button { font-size: .88rem }
+#home-feedback #notice, #home-feedback .update { margin: 10px 0 0 }
 
 .trip-tools { display: flex; align-items: center; gap: 4px; }
 .trash-button { width: 44px; min-width: 44px; min-height: 44px; padding: 0; align-items: center; justify-content: center; }
@@ -172,7 +174,7 @@ input,select { background:var(--field); color:var(--ink); border-color:var(--lin
 input::placeholder { color:var(--muted) }
 .totals { background:var(--hover) }
 .badge { background:var(--warning-bg); color:var(--warning-ink) }
-.badge[data-state="Abgeschlossen"],#notice,.update { background:var(--success-bg); color:var(--success-ink) }
+.badge[data-state="Abgeschlossen"],#notice { background:var(--success-bg); color:var(--success-ink) }
 .badge[data-state="In Bearbeitung"] { background:var(--info-bg); color:var(--info-ink) }
 #issues,#notice[data-error="true"] { background:var(--error-bg); color:var(--error-ink) }
 .skip { background:var(--paper) }
@@ -266,18 +268,14 @@ label.has-missing > input, label.has-missing > select { grid-column: 1 / -1 }
 .add-action { border: 1px dashed var(--green); color: var(--green); background: transparent; font-size: .9rem }
 .add-action::before { content: '+'; margin-inline-end: 7px; font-size: 1.2em; line-height: 1 }
 .add-action:hover { background: var(--hover) }
-.step-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 20px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line) }
+.step-actions { display: grid; gap: 18px; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line) }
 .step-navigation { display: flex; gap: 8px }
 #step-next { min-width: 104px }
-.exit-action { justify-self: end; color: var(--muted); background: transparent; border-color: transparent; font-size: .88rem; font-weight: 650; text-decoration: underline; text-underline-offset: .22em }
-.exit-action:hover { background: var(--hover); color: var(--ink) }
+.exit-action { justify-self: start; color: var(--ink); background: var(--paper); border-color: var(--line); font-size: 1rem; font-weight: 650; min-height: 48px; padding-inline: 16px }
+.exit-action:hover { background: var(--hover) }
 
 @media (max-width: 710px) {
-  .step-actions { grid-template-columns: 1fr; gap: 4px; padding-top: 10px }
   .step-navigation { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
   #step-next { grid-column: 2; min-width: 0 }
-  .exit-action { justify-self: center }
-  .step-actions.final-step { grid-template-columns: minmax(0, 1fr) auto; gap: 6px }
-  .step-actions.final-step .step-navigation { display: flex }
-  .step-actions.final-step .exit-action { justify-self: end; padding-inline: 8px }
+  .exit-action { justify-self: stretch }
 }

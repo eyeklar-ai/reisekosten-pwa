@@ -50,16 +50,20 @@
   </dialog>
   <main id="main" tabindex="-1">
     <noscript>Bitte aktiviere JavaScript, um deine Reisen zu erfassen.</noscript>
-    <div id="notice" role="status" aria-live="polite"></div>
-    <div class="update" id="available-update" hidden>
-      <span>Eine neue App-Version ist verfügbar.</span>
-      <button type="button" class="secondary" id="reload-app">App aktualisieren</button>
+    <div id="page-feedback">
+      <div id="app-feedback">
+        <div id="notice" role="status" aria-live="polite"></div>
+        <div class="update" id="available-update" hidden>
+          <button type="button" class="secondary" id="reload-app">App aktualisieren</button>
+        </div>
+      </div>
     </div>
 
     <section id="home" hidden>
       <div class="hero">
         <h1>Reiserechnung</h1>
       </div>
+      <div id="home-feedback"></div>
       <button id="new-trip" class="primary" type="button"><span aria-hidden="true">+</span> Neue Reise</button>
       <div class="section-header">
         <h2>Meine Dienstreisen</h2>
@@ -198,7 +202,7 @@
         <li>Tippe auf „Neue Reise“ und erfasse Datum, Uhrzeit und Kilometerstand. Das Reiseende kannst du später eintragen.</li>
         <li>Mit „Speichern und schließen“ unterbrichst du die Eingabe. Öffne die Reise in der Übersicht, um sie fortzusetzen.</li>
         <li>Ergänze Grund, Ziel und Fahrtangaben. Ausgaben und bezahlte Mahlzeiten sind optional.</li>
-        <li>Prüfe die Daten. Ein rotes × zeigt eine fehlende Pflichtangabe. Mit „PDF erstellen“ lädst du die Reiserechnung herunter.</li>
+        <li>Prüfe die Daten. In der Kontrolle zeigt ein rotes × eine fehlende Pflichtangabe. Mit „PDF erstellen“ lädst du die Reiserechnung herunter.</li>
         <li>Reisedaten bleiben auf diesem Gerät. Öffne die App einmal online, um sie danach auch offline nutzen zu können.</li>
       </ol>
     </section>
