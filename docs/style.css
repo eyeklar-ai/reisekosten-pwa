@@ -196,10 +196,10 @@ input::placeholder { color:var(--muted) }
 .trip-inline { display:grid; gap:2px; min-width:0; }
 .trip-inline p { font-size:1rem; white-space:normal; overflow-wrap:anywhere; }
 .trip-inline small { font-size:.82rem; white-space:nowrap; }
-.trip-link .badge { width:26px; height:26px; padding:0; font-size:0; display:grid; place-items:center; }
-.trip-link .badge::before { content:'○'; font-size:19px; line-height:1; }
-.trip-link .badge[data-state="Abgeschlossen"]::before { content:'✓'; }
-.trip-link .badge[data-state="In Bearbeitung"]::before { content:'◷'; }
+:is(.trip-link, .guide-list) .badge { width:26px; height:26px; padding:0; font-size:0; display:grid; place-items:center; }
+:is(.trip-link, .guide-list) .badge::before { content:'○'; font-size:19px; line-height:1; }
+:is(.trip-link, .guide-list) .badge[data-state="Abgeschlossen"]::before { content:'✓'; }
+:is(.trip-link, .guide-list) .badge[data-state="In Bearbeitung"]::before { content:'◷'; }
 .trip-tools { flex-wrap:nowrap; border:0; padding:0; gap:0; }
 .trip-pdf { width:44px; min-width:44px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-color:transparent; background:transparent; }
 .hero { position:relative; isolation:isolate; overflow:hidden; padding:24px 18px; border-radius:20px; color:#fff; background:linear-gradient(115deg,#17132e 0%,#302070 48%,#286b79 100%); }
@@ -258,6 +258,10 @@ body:has(#home:not([hidden])) .brand::after { content:''; position:absolute; lef
 .guide-list { padding-inline-start: clamp(36px, 5vw, 48px) }
 .guide-list li + li { margin-top: 12px }
 .guide-list li::marker { color: var(--green); font-weight: 700 }
+.guide-icon { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
+.guide-list .badge { display: inline-grid; }
+#guide-pdf { color: var(--green); }
+.guide-icon svg { width: 22px; height: 22px; }
 
 .step-panel .review-profile summary .missing-mark { margin-inline-start: 7px }
 .missing-mark { color: var(--danger); font-size: 1.05rem; font-weight: 750; line-height: 1 }

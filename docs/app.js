@@ -268,7 +268,7 @@ function renderList(trips) {
       setBadge(el('span', { className: 'badge' }), status),
       el('span', { className: 'open-trip', textContent: 'Öffnen' }));
     const pdf = el('button', { type: 'button', className: 'secondary trip-pdf', title: 'PDF erstellen' });
-    pdf.innerHTML = '<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v5h5"/><rect x="2" y="10" width="20" height="9" rx="2" fill="currentColor" stroke="none"/><text x="12" y="16.5" text-anchor="middle" font-size="7" font-weight="800" fill="var(--paper)" stroke="none">PDF</text></svg>';
+    pdf.append(byId('guide-pdf').querySelector('svg').cloneNode(true));
     pdf.setAttribute('aria-label', 'PDF erstellen für ' + title);
     const statusIcon = open.querySelector('.badge');
     statusIcon.title = status;
@@ -564,6 +564,7 @@ byId('save-close').onclick = event => busy(event.currentTarget, async () => {
   location.hash = 'reisen';
 });
 
+byId('guide-trash').append(byId('remove-trip').querySelector('svg').cloneNode(true));
 byId('remove-trip').onclick = event => {
   if (!confirm('Diese Reise endgültig löschen?')) return;
   return busy(event.currentTarget, async () => {
