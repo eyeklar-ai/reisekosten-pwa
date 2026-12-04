@@ -4,6 +4,8 @@ import { makePdf } from './integrations.js';
 
 const color = rgb(.231, .168, .411);
 const centeredFields = /^(Art der Ausgabe|Ausgaben|ERKreditk|FahrtTyp|Name(?:[1-3])?$|Mitfahrer|GefahreneKM|StartKM|EndKM|Satz|Ansatz|Kilometergeld|TagRow|Mittagessen bezahlt durchRow|Abendessen bezahlt durchRow)/;
+const passengerField = /^Name([1-3])?$/;
+const minimumSize = 4.5;
 const amounts = /^(Ansatz|Kilometergeld)/;
 const integer = /^(StartKM|EndKM)/;
 const decimals = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -26,15 +28,17 @@ function textMetrics(text, font) {
   }
 }
 
-function fitLines(text, font, maxSize, width, height, wrap) {
+function fitLines(text, font, maxSize, width, height, wrap, splitAtComma) {
   const single = textMetrics(text, font);
   if (single.width * maxSize <= width) return { size: maxSize, lines: [{ text, ...single }] };
   if (wrap) {
-    const words = text.split(' ');
     let best;
-    for (let cut = 1; cut < words.length; cut += 1) {
-      const first = words.slice(0, cut).join(' ');
-      const second = words.slice(cut).join(' ');
+    const separators = splitAtComma ? / +|,(?=\S)/gu : / +/gu;
+    for (const match of text.matchAll(separators)) {
+      const cut = match.index + match[0].length;
+      const first = text.slice(0, cut).trimEnd();
+      const second = text.slice(cut);
+      if (!second) continue;
       const a = textMetrics(first, font);
       const b = textMetrics(second, font);
       const size = Math.min(maxSize, height / 1.65, width / Math.max(a.width, b.width));
@@ -45,13 +49,23 @@ function fitLines(text, font, maxSize, width, height, wrap) {
   return { size: Math.min(maxSize, width / single.width), lines: [{ text, ...single }] };
 }
 
-async function drawField(pdf, page, font, name, rect, maximumSize, value) {
+async function drawField(pdf, page, font, name, rect, maximumSize, value, appendix) {
   const [left, top, right, bottom] = rect;
   const width = right - left - 4;
   const height = bottom - top;
   const wrap = /^(Von bisRow|Name(?:[1-3])?$|Grund der Reise|wohin|Art der Ausgabe|Name Dienstnehmer)/.test(name);
-  const { size, lines } = fitLines(value, font, maximumSize, width, height, wrap);
-  if (size < 4.5) throw new Error('Der Eintrag für „' + name + '“ ist zu lang für das PDF-Formular.');
+  const passenger = passengerField.exec(name);
+  let { size, lines } = fitLines(value, font, maximumSize, width, height, wrap, Boolean(passenger));
+  if (size < minimumSize) {
+    if (!appendix || (!passenger && name !== 'Name Dienstnehmer')) {
+      throw new Error('Der Eintrag für „' + name + '“ ist zu lang für das PDF-Formular.');
+    }
+
+    const label = passenger ? 'Fahrt ' + (Number(passenger[1] || 0) + 1) + ' – Mitfahrer' : 'Name';
+    appendix.push({ label, value });
+    const text = 'siehe S. ' + (pdf.getPageCount() + 1);
+    ({ size, lines } = fitLines(text, font, maximumSize, width, height, false));
+  }
 
   for (const [i, info] of lines.entries()) {
     const center = centeredFields.test(name);
@@ -76,6 +90,42 @@ async function drawField(pdf, page, font, name, rect, maximumSize, value) {
   }
 }
 
+function splitAppendixLines(text, font, size, width) {
+  const lines = [];
+  let rest = text;
+  while (rest) {
+    let length = 0;
+    let separator = 0;
+    for (const char of rest) {
+      const next = length + char.length;
+      if (textMetrics(rest.slice(0, next), font).width * size > width) break;
+      length = next;
+      if (char === ' ' || char === ',') separator = length;
+    }
+    const cut = length === rest.length ? length : separator || length || Array.from(rest)[0].length;
+    lines.push(rest.slice(0, cut).trimEnd());
+    rest = rest.slice(cut).trimStart();
+  }
+  return lines;
+}
+
+async function drawAppendix(pdf, page, font, appendix) {
+  const { width, height } = page.getSize();
+  const extra = pdf.addPage([width, height]);
+  const margin = 44;
+  extra.drawText('Reiseabrechnung – Beiblatt', { x: margin, y: height - 60, size: 16, font, color });
+  let top = 84;
+  for (const { label, value } of appendix) {
+    extra.drawText(label, { x: margin, y: height - top - 12, size: 12, font, color });
+    top += 20;
+    for (const line of splitAppendixLines(value, font, 11, width - 2 * margin - 4)) {
+      await drawField(pdf, extra, font, '', [margin - 2, top, width - margin - 2, top + 16], 11, line);
+      top += 16;
+    }
+    top += 14;
+  }
+}
+
 export function travelPdfFilename(trip, now = new Date()) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('de-AT', {
     timeZone: 'Europe/Vienna', day: '2-digit', month: '2-digit', year: '2-digit'
@@ -97,10 +147,12 @@ export function createTravelPdf(trip) {
     const font = await pdf.embedFont(StandardFonts.Helvetica);
     fields.Kostenträger = costCarrier;
     fields.Satz = '0,5';
+    const appendix = [];
     for (const [name, rect, size] of formFields) {
       const value = normalizedValue(name, fields[name]);
-      if (value) await drawField(pdf, page, font, name, rect, size, value);
+      if (value) await drawField(pdf, page, font, name, rect, size, value, appendix);
     }
+    if (appendix.length) await drawAppendix(pdf, page, font, appendix);
     return pdf.save();
   });
 }
