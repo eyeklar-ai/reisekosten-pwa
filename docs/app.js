@@ -33,7 +33,7 @@ const collectionFields = {
       passengers: f('Anzahl Mitfahrer', { mode: 'numeric', max: 2, placeholder: '0' }),
       startKm: f('Kilometerstand bei Start', { mode: 'numeric', max: 8 }),
       endKm: f('Kilometerstand am Ende', { mode: 'numeric', max: 8 }),
-      names: f('Namen der Mitfahrer (optional)', { max: 160, full: true, autocapitalize: 'characters' })
+      names: f('Namen der Mitfahrer (Kürzel)', { max: 160, full: true, autocapitalize: 'characters' })
     }
   },
   expenses: {
@@ -182,7 +182,7 @@ function toggleMissingMark(target, missing, before = null) {
 function renderReview() {
   const missing = validateTrip(trip).map(({ field }) => field).filter(field => {
     const input = byId('edit-' + field.replaceAll('.', '-'));
-    return requiredField(field) && input && !input.value.trim();
+    return input && (field.endsWith('.names') || (requiredField(field) && !input.value.trim()));
   });
   const missingSections = new Set(missing.map(field => byId('edit-' + field.replaceAll('.', '-')).closest('[data-step]')));
   const profileSummary = byId('profile-section').querySelector('summary');

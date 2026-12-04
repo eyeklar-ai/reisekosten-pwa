@@ -112,6 +112,8 @@ export function validateTrip(trip) {
     const passengers = wholeNumber(ride.passengers);
     if (ride.passengers.trim() && (passengers === null || passengers > 99)) {
       add(field + 'passengers', name + 'Anzahl der Mitfahrer muss zwischen 0 und 99 liegen.');
+    } else if (passengers > 0 && !/\p{L}/u.test(ride.names ?? '')) {
+      add(field + 'names', name + 'Kürzel der Mitfahrer fehlen.');
     }
   });
 
